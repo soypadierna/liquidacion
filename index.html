@@ -1,0 +1,515 @@
+<<!DOCTYPE html>
+<html lang="es">
+
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>Liquidación</title>
+        <style>
+        :root {
+            --bg: #f6f7f9;
+            --fg: #1c1f23;
+            --card: #fff;
+            --mut: #6b7280;
+            --ac: #0b7a5b;
+            --bd: #e2e5ea
+        }
+
+        @media(prefers-color-scheme:dark) {
+            :root {
+                --bg: #14171a;
+                --fg: #e8eaed;
+                --card: #1d2125;
+                --mut: #9aa3ad;
+                --bd: #2d333a
+            }
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            font: 15px system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--fg)
+        }
+
+        header {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            padding: 8px 12px;
+            background: var(--card);
+            border-bottom: 1px solid var(--bd);
+            position: sticky;
+            top: 0;
+            flex-wrap: wrap;
+            z-index: 5
+        }
+
+        main {
+            max-width: 1000px;
+            margin: auto;
+            padding: 12px;
+            display: grid;
+            gap: 12px
+        }
+
+        section {
+            background: var(--card);
+            border: 1px solid var(--bd);
+            border-radius: 8px;
+            padding: 12px
+        }
+
+        h3 {
+            margin: 0 0 8px;
+            font-size: 15px
+        }
+
+        label {
+            display: block
+        }
+
+        input,
+        textarea,
+        select,
+        button {
+            font: inherit;
+            padding: 6px 8px;
+            border: 1px solid var(--bd);
+            border-radius: 6px;
+            background: var(--bg);
+            color: var(--fg)
+        }
+
+        button {
+            cursor: pointer;
+            background: var(--ac);
+            color: #fff;
+            border: 0
+        }
+
+        button.g,
+        nav button {
+            background: var(--bg);
+            color: var(--fg);
+            border: 1px solid var(--bd)
+        }
+
+        nav button.on {
+            background: var(--ac);
+            color: #fff
+        }
+
+        .row {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            align-items: center
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+            gap: 6px;
+            margin-bottom: 6px
+        }
+
+        textarea {
+            width: 100%
+        }
+
+        .sug div {
+            padding: 4px 8px;
+            border-radius: 4px
+        }
+
+        .sug .on {
+            background: var(--ac);
+            color: #fff
+        }
+
+        .chip {
+            display: inline-flex;
+            gap: 6px;
+            padding: 2px 8px;
+            border: 1px solid var(--bd);
+            border-radius: 12px;
+            margin: 2px;
+            font-size: 13px
+        }
+
+        .chip b {
+            cursor: pointer;
+            color: var(--mut)
+        }
+
+        .mut {
+            color: var(--mut);
+            font-size: 13px
+        }
+
+        .hide {
+            display: none !important
+        }
+
+        .tab {
+            display: grid;
+            gap: 12px
+        }
+    </style>
+    </head>
+
+    <body>
+        <header>
+            <nav class="row">
+                <button data-t="liq" class="on">Liquidación</button>
+                <button data-t="cli">Clientes</button>
+                <button data-t="pag">Pagos</button>
+            </nav>
+            <input type="date" id="dt"><select id="ruta"></select><span
+                style="flex:1"></span>
+            <button class="g" id="exp">Exportar</button>
+            <button class="g" id="mv">Mover día</button>
+            <label class="g"
+                style="cursor:pointer;padding:6px 8px;border:1px solid var(--bd);border-radius:6px">Importar<input
+                    type="file" id="imp" hidden accept=".json"></label>
+        </header>
+        <main>
+            <div id="liq" class="tab">
+                <section>
+                    <div class="row"><label>Base <input id="base"
+                                size="8"></label><label>Km <input id="km"
+                                size="8"></label></div>
+                </section>
+                <section>
+                    <h3>Registro rápido <span class="mut">(Alt+L)</span></h3>
+                    <input id="in" style="width:100%" autocomplete="off"
+                        placeholder="marta 5 · marta s3 · marta 5 s3 · marta x · marta a">
+                    <div class="sug" id="sug"></div>
+                    <div class="mut">5 efectivo · s3 SINPE · c cancela · x no
+                        pagó · a paga a Andrés · #1/#2 tarjeta · ↑↓
+                        elige · Enter
+                        guarda (repetir cliente = reemplaza)</div>
+                    <div id="chips"></div>
+                    <details>
+                        <summary class="mut" id="pend"></summary>
+                        <div id="pl" class="mut"></div>
+                    </details>
+                </section>
+                <section>
+                    <h3>Refinanciados</h3><button class="g" id="bref">+
+                        Refinanciado (Alt+1)</button>
+                    <div id="cref"></div>
+                    <div id="f-ref" class="f hide"></div>
+                </section>
+                <section>
+                    <h3>Nuevos</h3><button class="g" id="bnue">+ Nuevo
+                        (Alt+2)</button>
+                    <div id="cnue"></div>
+                    <div id="f-nue" class="f hide"></div>
+                </section>
+                <section class="row" style="align-items:flex-start">
+                    <div style="flex:1;min-width:240px">
+                        <h3>Gastos <span class="mut">(Alt+G)</span></h3><input
+                            id="gin" style="width:100%"
+                            placeholder="gasolina 3">
+                        <div id="cgas"></div>
+                    </div>
+                    <div style="flex:1;min-width:240px">
+                        <h3>Ingresos extra <span
+                                class="mut">(Alt+X)</span></h3><input id="xin"
+                            style="width:100%"
+                            placeholder="concepto 5  (s5 = sinpe)">
+                        <div id="cext"></div>
+                    </div>
+                </section>
+                <section>
+                    <h3>Notas <span class="mut">(una por línea,
+                            "Cliente: idea")</span></h3><textarea id="notas"
+                        rows="3"></textarea>
+                </section>
+                <section>
+                    <h3>Reporte</h3><textarea id="out" rows="24"
+                        readonly></textarea><button id="copy">Copiar para
+                        WhatsApp</button>
+                </section>
+            </div>
+            <div id="cli" class="tab hide">
+                <section>
+                    <h3>Registro masivo</h3>
+                    <div class="mut">Una línea por cliente: <b>nombre ; ruta ;
+                            teléfono ; dirección ; ubicación</b>. Tarjeta
+                        doble: agrega #1 o #2 al nombre. También puedes pegar
+                        columnas de Excel.</div>
+                    <textarea id="bulk" rows="6"
+                        placeholder="Marta Pérez #1 ; Ruta 1 ; 8888-0000 ; Barrio Norte"></textarea>
+                    <button id="addc">Agregar clientes</button> <span id="msg"
+                        class="mut"></span>
+                </section>
+                <section>
+                    <h3>Clientes <span id="tot" class="mut"></span></h3><input
+                        id="cf" placeholder="buscar..."
+                        style="width:100%">
+                    <div id="cl2"></div>
+                </section>
+            </div>
+            <div id="pag" class="tab hide">
+                <section>
+                    <h3>Pagos por cliente</h3>
+                    <input id="pf" list="cl" placeholder="buscar cliente..."
+                        style="width:100%">
+                    <div id="pr"></div>
+                </section>
+            </div>
+            <datalist id="cl"></datalist>
+        </main>
+        <script>
+        const $ = s => document.querySelector(s), n = x => String(Math.round(x * 100) / 100);
+        const esc = x => String(x).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+        const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        let S = JSON.parse(localStorage.liq || '{"clients":[],"days":{}}'), date = new Date().toLocaleDateString('en-CA'), cand = [], idx = 0;
+        const save = () => localStorage.liq = JSON.stringify(S);
+        const cname = c => c.name + (c.card ? ` (#${c.card})` : '');
+
+        const splitCard = t => { t = String(t).trim().replace(/\s+/g, ' '); const m = t.match(/\s*(?:\(#([12])\)|#([12]))$/); return m ? { name: t.slice(0, m.index).trim(), card: m[1] || m[2] } : { name: t, card: '' } };
+const ckey = (name, card) => norm(name).replace(/\s+/g, ' ').trim() + '|' + (card || '');
+function getClient(text, route, extra = {}) {
+    const p = splitCard(text), k = ckey(p.name, p.card);
+    const m = S.clients.filter(c => ckey(c.name, c.card) === k);
+    let c = m.find(c => c.route === route) || (!route ? m[0] : m.find(c => !c.route));
+    if (!c) { c = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ...p, route, phone: '', addr: '', loc: '' }; S.clients.push(c) }
+    c.route = c.route || route;
+    Object.entries(extra).forEach(([f, v]) => c[f] = c[f] || v || '');
+    return c
+}
+function dedupe() {
+    const keep = [], map = {};
+    S.clients.slice().sort((a, b) => !!b.route - !!a.route).forEach(c => {
+        const m = keep.filter(k => ckey(k.name, k.card) === ckey(c.name, c.card) && (!k.route || !c.route || k.route === c.route));
+        if (m.length !== 1) return keep.push(c);
+        ['route', 'phone', 'addr', 'loc'].forEach(f => m[0][f] = m[0][f] || c[f]); map[c.id] = m[0].id
+    });
+    S.clients = keep;
+    Object.values(S.days).forEach(d => {
+        const out = [];
+        d.e.forEach(x => {
+            let c = keep.find(k => k.id === (map[x.id] || x.id));
+            if (!c) { const p = splitCard(x.nm), m = keep.filter(k => ckey(k.name, k.card) === ckey(p.name, p.card)); if (m.length === 1) c = m[0] }
+            if (c) { x.id = c.id; x.nm = cname(c) }
+            const y = out.find(o => o.id === x.id);
+            if (!y) return out.push(x);
+            y.e = (y.e || 0) + (x.e || 0); y.s = (y.s || 0) + (x.s || 0); y.c = y.c || x.c; y.k = y.k === 'p' || x.k === 'p' ? 'p' : x.k
+        });
+        d.e = out
+    });
+    save()
+}
+
+        const amt = t => { const tk = String(t).trim().replace(',', '.').split(/\s+/); let e = 0, s = 0; for (const w of tk) { const m = w.match(/^(s)?(\d+(?:\.\d+)?)$/i); if (!m) return null; m[1] ? s += +m[2] : e += +m[2] } return (e || s) ? { m: e + s, e, s, c: s && !e ? 's' : 'e' } : null };
+        const es = a => a.e !== undefined ? a : { e: a.c === 's' ? 0 : a.m, s: a.c === 's' ? a.m : 0 };
+        const mdl = a => { const z = es(a); return z.s && z.e ? `efectivo ${n(z.e)} + sinpe ${n(z.s)}` : z.s ? 'sinpe' : 'efectivo' };
+        const parsePz = t => { const m = String(t).match(/^(\d+)\s*([dsq])?$/i); return m ? { n: +m[1], u: (m[2] || 'd').toLowerCase() } : null };
+        const pl = o => `${o.nq} ${{ d: 'días', s: 'semanas', q: 'quincenas' }[o.pu]}`;
+        const hasData = d => d.e.length || d.ref.length || d.nue.length || d.gas.length;
+        function prevCaja() { const k = Object.keys(S.days).filter(k => k < date && hasData(S.days[k])).sort().pop(); return k ? T(S.days[k]).caja : 0 }
+        function day() { return S.days[date] || (S.days[date] = { base: String(prevCaja() || ''), km: '', e: [], ref: [], nue: [], gas: [], ext: [], notas: '' }) }
+        function T(d) {
+            const t = { ts: 0, te: 0, rs: 0, re: 0, ns: 0, ne: 0, g: 0, xe: 0, xt: 0, ent: 0, pre: 0 };
+            d.e.forEach(x => { if (x.k === 'p') { t.ts += x.s; t.te += x.e } });
+            d.ref.forEach(r => { if (r.rc) { const z = es(r.rc); t.ts += z.s; t.te += z.e } if (r.en) { const z = es(r.en); t.ent += r.en.m; t.rs += z.s; t.re += z.e } });
+            d.nue.forEach(x => { const z = es(x.b); t.pre += x.b.m; t.ns += z.s; t.ne += z.e });
+            d.gas.forEach(x => t.g += x.m); d.ext.forEach(x => { t.xt += x.m; if (x.ch !== 's') t.xe += x.m });
+            t.S = t.ts - t.rs - t.ns; t.E = t.te - t.re - t.ne - t.g; t.R = t.S + t.E; t.base = parseFloat(d.base) || 0; t.caja = t.base + t.E + t.xe; return t
+        }
+        const DS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'], MS = 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split(' ');
+        function fecha() { const [y, m, d] = date.split('-').map(Number); return `${DS[new Date(y, m - 1, d).getDay()]} ${d} de ${MS[m - 1]} de ${y}` }
+        function rep() {
+            const d = day(), t = T(d), L = [];
+            L.push(`*${fecha()}*`, '', `*Base: ${n(t.base)}*`, '', `🏍️ *Kilometraje inicial: ${d.km || '—'}*`, '');
+            const ln = ch => d.e.filter(x => x.k === 'p' && x[ch]).map(x => `- ${x.nm}: ${n(x[ch])}${x.c ? ' (CANCELÓ)' : ''}`);
+            L.push('💳 *SINPE*', ...ln('s'), `*Total SINPE recibido: ${n(t.ts)}*`, '', '💵 *EFECTIVO*', ...ln('e'), `*Total efectivo recibido: ${n(t.te)}*`, '');
+            if (d.ref.length) L.push('🔄 *REFINANCIADOS*', ...d.ref.flatMap(o => [`- *${o.n}:*`, ...(o.rc ? [`  - Recibí: ${n(o.rc.m)}`] : []), ...(o.en.m ? [`  - Entregué: ${n(o.en.m)} (${mdl(o.en)})`] : []), `  - Base crédito: ${n(o.b.m)}`, `  - Interés: ${n(+o.i)}%`, `  - Valor cuotas: ${n(+o.q)}`, ...(o.pu !== 'd' ? [`  - Cantidad cuotas: ${o.nq}`] : []), `  - Plazo: ${pl(o)}`, `  - Total deuda: ${n(+o.t)}`]), `*Total entregado en refinanciados: ${n(t.ent)}*`, '');
+            if (d.nue.length) L.push('🆕 *NUEVOS*', ...d.nue.flatMap(o => {
+                const c = [['Teléfono', o.tel], ['Dirección', o.dir], ['Ubicación', o.ub], ['Referencia #1', o.r1], ['Referencia #2', o.r2], ['Nota', o.nota]].filter(a => a[1]);
+                return [`- *${o.n}:*`, '', ...(c.length ? ['  👤 *Información del cliente*', ...c.map(a => `  - ${a[0]}: ${a[1]}`), ''] : []), '  💳 *Información del crédito*', `  - Base crédito: ${n(o.b.m)} (${o.b.c === 's' ? 'sinpe' : 'efectivo'})`, `  - Interés: ${n(+o.i)}%`, `  - Valor cuotas: ${n(+o.q)}`, `  - Plazo: ${pl(o)}`, `  - Total deuda: ${n(+o.t)}`]
+            }), `*Total prestado a nuevos: ${n(t.pre)}*`, '');
+            if (d.gas.length) L.push('⛽ *GASTOS*', ...d.gas.map(x => `- ${x.t}: ${n(x.m)}`), `*Total gastos: ${n(t.g)}*`, '');
+            if (d.ext.length) L.push('➕ *INGRESOS EXTRA*', ...d.ext.map(x => `- ${x.t}: ${n(x.m)}${x.ch === 's' ? ' (sinpe)' : ''}`), `*Total ingresos extra: ${n(t.xt)}*`, '');
+            const op = (a, s, r) => { s = s.filter(x => x > 0); return s.length ? `${n(a)} − ${s.map(n).join(' − ')} = *${n(r)}*` : `*${n(r)}*` };
+            L.push('━━━━━━━━━━━━━━', '', '📊 *TOTALES*', `💳 Total SINPE: ${op(t.ts, [t.rs, t.ns], t.S)}`, `💵 Total efectivo: ${op(t.te, [t.re, t.ne, t.g], t.E)}`,
+                `📥 Total recogido: ${n(t.S)} + ${n(t.E)} = *${n(t.R)}*`, `💰 *Caja final: ${n(t.base)} + ${n(t.E)}${t.xe ? ' + ' + n(t.xe) : ''} = ${n(t.caja)}*`, '');
+            const nt = d.notas.split('\n').map(s => s.trim()).filter(Boolean).map(s => { const i = s.indexOf(':'); return i > 0 ? `- *${s.slice(0, i)}:*${s.slice(i + 1)}` : `- ${s}` });
+            L.push('📝 *NOTAS*', ...(nt.length ? nt : ['—'])); return L.join('\n')
+        }
+        const chips = (el, list, key, fn) => $(el).innerHTML = list.map((x, i) => [x, i]).reverse().map(([x, i]) => `<span class="chip"><i data-ed="${key}:${i}" style="font-style:normal;cursor:pointer">${esc(fn(x))}</i> <b data-d="${key}:${i}">✕</b></span>`).join('');
+        function render() {
+            const d = day(), r = $('#ruta').value;
+            chips('#chips', d.e, 'e', x => `${x.nm}: ${x.k === 'p' ? (x.e ? n(x.e) : '') + (x.s ? ' s' + n(x.s) : '') : x.k === 'x' ? 'no' : 'Andrés'}${x.c ? ' (CANCELÓ)' : ''}`);
+            chips('#cref', d.ref, 'ref', o => `${o.n} → entregado ${n(o.en.m)}`); chips('#cnue', d.nue, 'nue', o => `${o.n} · ${n(o.b.m)}`);
+            chips('#cgas', d.gas, 'gas', x => `${x.t} ${n(x.m)}`); chips('#cext', d.ext, 'ext', x => `${x.t} ${n(x.m)}${x.ch === 's' ? ' s' : ''}`);
+            const p = S.clients.filter(c => (!r || c.route === r) && !d.e.some(x => x.id === c.id));
+            $('#pend').textContent = `Sin estado: ${p.length}`; $('#pl').textContent = p.slice(0, 300).map(c => cname(c) + (S.clients.some(o => o !== c && cname(o) === cname(c)) ? ` [${c.route || 'sin ruta'}]` : '')).join(' · ');
+            $('#out').value = rep(); save()
+        }
+        function load() { const d = day(); $('#dt').value = date; $('#base').value = d.base; $('#km').value = d.km; $('#notas').value = d.notas; render() }
+        function routes() {
+            const cur = $('#ruta').value, rs = [...new Set(S.clients.map(c => c.route).filter(Boolean))].sort();
+            $('#ruta').innerHTML = '<option value="">Todas las rutas</option>' + rs.map(r => `<option>${esc(r)}</option>`).join(''); $('#ruta').value = rs.includes(cur) ? cur : ''
+        }
+        function clients() {
+            const f = norm($('#cf').value); const l = S.clients.filter(c => norm(cname(c) + (c.route || '')).includes(f));
+            $('#tot').textContent = `(${S.clients.length})`; $('#cl2').innerHTML = l.slice(0, 60).map(c => `<span class="chip">${esc(cname(c))} · ${esc(c.route || '-')} ${esc(c.phone || '')} <b data-c="${c.id}">✕</b></span>`).join('');
+            $('#cl').innerHTML = [...new Set(S.clients.map(cname))].map(x => `<option value="${esc(x)}">`).join('')
+        }
+        // registro rápido
+        function parseEntry(t) {
+            const tk = t.trim().split(/\s+/), r = { e: 0, s: 0, k: null, c: 0 }; let i = tk.length;
+            while (i > 0) { const w = tk[i - 1].toLowerCase(); if (w === 'x' || w === 'a') { r.k = w; i-- } else if (w === 'c') { r.c = 1; i-- } else { const a = amt(w); if (a) { r[a.c] += a.m; r.k = 'p'; i-- } else break } }
+            r.q = tk.slice(0, i).join(' '); return r
+        }
+function sug() {
+    const p = parseEntry($('#in').value), q = norm(p.q), w = q.split(' ').filter(Boolean), rt = $('#ruta').value;
+    const plain = c => norm(c.name + (c.card ? ' #' + c.card : ''));
+    const score = c => (plain(c) === q ? 8 : 0) + (rt && c.route === rt ? 4 : 0) + (plain(c).startsWith(q) ? 2 : 0);
+    cand = w.length ? S.clients.filter(c => w.every(x => (plain(c) + ' ' + norm(cname(c))).includes(x))).sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name)).slice(0, 8) : [];
+    if (w.length && !cand.some(c => plain(c) === q || norm(cname(c)) === q)) cand.push({ nuevo: true });
+    idx = 0; paint()
+}
+function paint() {
+    const p = parseEntry($('#in').value);
+    $('#sug').innerHTML = cand.map((c, i) => `<div data-s="${i}" style="cursor:pointer" class="${i === idx ? 'on' : ''}">${c.nuevo ? `➕ Crear «${esc(p.q)}»` : `${esc(cname(c))} <span style="opacity:.7">${esc(c.route || '')}</span>`}</div>`).join('')
+}
+function commit() {
+    const p = parseEntry($('#in').value); let c = cand[idx]; if (!p.k || !p.q || !c) return;
+    if (c.nuevo) { c = getClient(p.q, $('#ruta').value); routes(); clients() }
+    const d = day();
+    d.e = d.e.filter(x => x.id !== c.id);
+    d.e.push({ id: c.id, nm: cname(c), e: p.e, s: p.s, k: p.k, c: p.c });
+    $('#in').value = ''; cand = []; idx = 0; paint(); render()
+}
+$('#in').oninput = sug;
+$('#in').onkeydown = e => {
+    if (e.key === 'ArrowDown') { idx = Math.max(0, Math.min(idx + 1, cand.length - 1)); paint(); e.preventDefault() }
+    else if (e.key === 'ArrowUp') { idx = Math.max(idx - 1, 0); paint(); e.preventDefault() }
+    else if (e.key === 'Enter') commit()
+};
+$('#sug').onclick = e => {
+    const el = e.target.closest('[data-s]'); if (!el) return; idx = +el.dataset.s;
+    if (parseEntry($('#in').value).k) return commit();
+    const c = cand[idx]; if (!c.nuevo) $('#in').value = c.name + (c.card ? ' #' + c.card : '') + ' ';
+    $('#in').focus(); if (!c.nuevo) sug()
+};
+        // gastos y extras
+        function line(id, key, ext) {
+            $(id).onkeydown = e => {
+                if (e.key !== 'Enter') return; const t = $(id).value.trim().split(/\s+/), a = amt(t.pop() || '');
+                if (!a || !t.length) return; day()[key].push({ t: t.join(' '), m: a.m, ch: ext ? a.c : 'e' }); $(id).value = ''; render()
+            }
+        }
+        line('#gin', 'gas'); line('#xin', 'ext', 1);
+        // formularios refinanciado / nuevo
+        const FR = [['n', 'Cliente'], ['rc', 'Recibí (5 s3 = efectivo + sinpe)'], ['en', 'Entregado (5 s3 = efectivo + sinpe)'], ['b', 'Base crédito'], ['i', 'Interés %'], ['q', 'Cuota'], ['p', 'Plazo: 30d · 8s · 4q'], ['t', 'Total deuda']];
+        const FN = [['n', 'Nombre'], ['tel', 'Teléfono'], ['dir', 'Dirección'], ['ub', 'Ubicación'], ['r1', 'Ref #1: tel - nombre, parentesco'], ['r2', 'Ref #2'], ['nota', 'Nota'], ['b', 'Base crédito (5 s3 = efectivo + sinpe)'], ['i', 'Interés % (20)'], ['q', 'Cuota'], ['p', 'Plazo (30d)'], ['t', 'Total deuda']];
+        function form(k, force) {
+            const el = $('#f-' + k);
+            if (!force && !el.classList.contains('hide') && !el.dataset.ed) { el.querySelector('input').focus(); return }
+            el.dataset.kind = k;
+            el.innerHTML = `<div class="grid">${(k === 'ref' ? FR : FN).map(([x, l]) => `<label class="mut">${l}<input data-k="${x}" style="width:100%" autocomplete="off" ${x === 'n' ? 'list="cl"' : ''}></label>`).join('')}</div><div class="mut">Enter = siguiente · último Enter = guarda · Esc = cancela. Lo que dejes vacío (interés, cuota, total) se calcula solo; lo que escribas manda.</div>`;
+            el.classList.remove('hide'); el.querySelector('input').focus()
+        }
+        function calc(f) {
+            const g = k => f.querySelector(`[data-k=${k}]`), v = k => g(k).value.trim(), man = k => g(k).dataset.m, nue = f.dataset.kind === 'nue';
+            const bm = amt(v('b')), b = bm ? bm.m : parseFloat(v('b')), pz = parsePz(v('p') || (nue ? '30d' : '')), nn = pz ? pz.n : NaN; if (!(b > 0)) return;
+            const t = man('t') ? +v('t') : man('q') && nn ? +v('q') * nn : man('i') ? b * (1 + +v('i') / 100) : nue ? b * 1.2 : NaN; if (isNaN(t)) return;
+            if (!man('t')) g('t').value = n(t); if (!man('i')) g('i').value = Math.round((t - b) / b * 1000) / 10; if (!man('q') && nn) g('q').value = n(t / nn)
+        }
+        function saveForm(f) {
+            const k = f.dataset.kind, d = day(), v = x => f.querySelector(`[data-k=${x}]`).value.trim();
+            const pz = parsePz(v('p') || (k === 'nue' ? '30d' : '')), bm = amt(v('b'));
+            if (!v('n') || !bm || !pz || !v('q') || !v('t')) return alert('Faltan datos: nombre, base y plazo (y lo demás debe poder calcularse)');
+            const o = { n: v('n'), b: bm, i: v('i'), q: v('q'), t: v('t'), nq: pz.n, pu: pz.u };
+            if (k === 'ref') { o.rc = amt(v('rc')); o.en = amt(v('en')) || { m: 0, e: 0, s: 0, c: 'e' } }
+            else['tel', 'dir', 'ub', 'r1', 'r2', 'nota'].forEach(x => o[x] = v(x));
+            getClient(v('n'), $('#ruta').value, k === 'nue' ? { phone: o.tel, addr: o.dir, loc: o.ub } : {}); routes(); clients();
+            f.dataset.ed ? d[k][f.dataset.ed] = o : d[k].push(o); delete f.dataset.ed;
+            f.classList.add('hide'); render(); $('#in').focus()
+        }
+        document.addEventListener('input', e => {
+            const f = e.target.closest('.f'); if (!f) return; const k = e.target.dataset.k;
+            if (['i', 'q', 't'].includes(k)) e.target.value.trim() ? e.target.dataset.m = 1 : delete e.target.dataset.m; calc(f)
+        });
+        document.addEventListener('keydown', e => {
+            if (e.altKey) { const k = e.key.toLowerCase(), c = e.code, m = { l: '#in', g: '#gin', x: '#xin' }; if (m[k]) { e.preventDefault(); $(m[k]).focus() } if (c === 'Digit1') { e.preventDefault(); form('ref') } if (c === 'Digit2') { e.preventDefault(); form('nue') } }
+            const f = e.target.closest && e.target.closest('.f'); if (!f) return;
+            if (e.key === 'Escape') { f.classList.add('hide'); return } if (e.key !== 'Enter') return; e.preventDefault();
+            const ins = [...f.querySelectorAll('input')], i = ins.indexOf(e.target); i < ins.length - 1 ? ins[i + 1].focus() : saveForm(f)
+        });
+        document.addEventListener('click', e => {
+            const b = e.target.dataset;
+            if (b.ed) { const [k, i] = b.ed.split(':'); edit(k, +i) }
+            if (b.d) { const [k, i] = b.d.split(':'); day()[k].splice(i, 1); render() }
+            if (b.c) { S.clients = S.clients.filter(c => c.id !== b.c); save(); routes(); clients(); render() }
+            if (b.t === 'pag') pagos();
+            if (b.t) { document.querySelectorAll('.tab').forEach(x => x.classList.add('hide')); $('#' + b.t).classList.remove('hide'); document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === e.target)) }
+        });
+        $('#bref').onclick = () => form('ref'); $('#bnue').onclick = () => form('nue');
+        function edit(k, i) {
+            const d = day(), o = d[k][i], ch = a => { if (!a) return ''; const z = es(a); return [z.e ? n(z.e) : '', z.s ? 's' + n(z.s) : ''].filter(Boolean).join(' ') };
+            if (k === 'e') { $('#in').value = o.nm.replace(/ \(#(\d)\)$/, ' #$1') + ' ' + (o.k === 'p' ? ((o.e ? n(o.e) : '') + (o.s ? ' s' + n(o.s) : '')).trim() : o.k) + (o.c ? ' c' : ''); idx = 0; sug(); $('#in').focus() }
+            else if (k === 'gas') { $('#gin').value = o.t + ' ' + n(o.m); d.gas.splice(i, 1); render(); $('#gin').focus() }
+            else if (k === 'ext') { $('#xin').value = o.t + ' ' + (o.ch === 's' ? 's' : '') + n(o.m); d.ext.splice(i, 1); render(); $('#xin').focus() }
+            else {
+                form(k, true); const f = $('#f-' + k); f.dataset.ed = i;
+                Object.entries({ n: o.n, rc: ch(o.rc), en: ch(o.en), b: ch(o.b), i: o.i, q: o.q, t: o.t, p: o.nq + o.pu, tel: o.tel, dir: o.dir, ub: o.ub, r1: o.r1, r2: o.r2, nota: o.nota }).forEach(([x, v]) => { const el = f.querySelector(`[data-k=${x}]`); if (el && v) { el.value = v; if (['i', 'q', 't'].includes(x)) el.dataset.m = 1 } })
+            }
+        }
+        function pagos() {
+            const f = norm($('#pf').value.trim()); if (!f) { $('#pr').innerHTML = '<div class="mut">Escribe un nombre</div>'; return }
+            const G = {};
+            const add = (nm, r) => (G[nm] = G[nm] || []).push(r);
+            Object.keys(S.days).sort().reverse().forEach(k => {
+                const d = S.days[k];
+                d.e.forEach(x => { if (norm(x.nm).includes(f)) add(x.nm, { k, e: x.e || 0, s: x.s || 0, t: (x.k === 'p' ? [x.e ? 'efectivo ' + n(x.e) : '', x.s ? 'sinpe ' + n(x.s) : ''].filter(Boolean).join(' + ') : x.k === 'x' ? 'no pagó' : 'pagó a Andrés') + (x.c ? ' (CANCELÓ)' : '') }) });
+                d.ref.forEach(o => { if (!norm(o.n).includes(f)) return; if (o.rc) { const z = es(o.rc); add(o.n, { k, e: z.e, s: z.s, t: 'ref. recibí ' + mdl(o.rc) + ' ' + n(o.rc.m) }) } add(o.n, { k, e: 0, s: 0, t: `🔄 REFINANCIADO · base ${n(o.b.m)} · deuda ${n(+o.t)} · ${pl(o)}` }) });
+                d.nue.forEach(o => { if (norm(o.n).includes(f)) add(o.n, { k, e: 0, s: 0, t: `🆕 NUEVO CRÉDITO · base ${n(o.b.m)} (${mdl(o.b)}) · deuda ${n(+o.t)} · ${pl(o)}` }) });
+            });
+            const names = Object.keys(G).sort();
+            $('#pr').innerHTML = names.length ? names.map(nm => {
+                const L = G[nm], te = L.reduce((a, r) => a + r.e, 0), ts = L.reduce((a, r) => a + r.s, 0);
+                return `<h3 style="margin-top:10px">${esc(nm)} <span class="mut">efectivo ${n(te)} · sinpe ${n(ts)} · total ${n(te + ts)}</span></h3>` + L.map(r => `<div class="mut">${r.k}: ${esc(r.t)}</div>`).join('')
+            }).join('') : '<div class="mut">Sin resultados</div>'
+        }
+        $('#pf').oninput = pagos;
+        // clientes masivo
+        $('#addc').onclick = () => {
+            let a = 0; $('#bulk').value.split('\n').forEach(l => {
+                if (!l.trim()) return; const p = l.split(/\t|;/).map(x => x.trim());
+                let name = p[0], card = ''; const m = name.match(/\s*#([12])$/); if (m) { card = m[1]; name = name.slice(0, m.index).trim() }
+                if (!name || S.clients.some(c => norm(c.name) === norm(name) && c.card === card && (c.route || '') === (p[1] || ''))) return;
+                S.clients.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, card, route: p[1] || '', phone: p[2] || '', addr: p[3] || '', loc: p[4] || '' }); a++
+            });
+            $('#bulk').value = ''; $('#msg').textContent = `${a} agregados`; save(); routes(); clients(); render()
+        };
+        $('#cf').oninput = clients;
+        // fecha, base, km, notas
+        $('#dt').onchange = () => { date = $('#dt').value || date; load() }; $('#ruta').onchange = () => { render(); $('#in').focus() };
+        $('#base').oninput = e => { day().base = e.target.value; render() }; $('#km').oninput = e => { day().km = e.target.value; render() }; $('#notas').oninput = e => { day().notas = e.target.value; render() };
+        $('#copy').onclick = () => { $('#out').select(); document.execCommand('copy'); $('#copy').textContent = '¡Copiado!'; setTimeout(() => $('#copy').textContent = 'Copiar para WhatsApp', 1200) };
+        $('#exp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' })); a.download = `liquidacion-${date}.json`; a.click() };
+        $('#imp').onchange = e => { const r = new FileReader(); r.onload = () => { S = JSON.parse(r.result); dedupe(); routes(); clients(); load() }; r.readAsText(e.target.files[0]) };
+        $('#mv').onclick = () => { const t = prompt('Mover este día a la fecha (AAAA-MM-DD):', ''); if (!t || !/^\d{4}-\d\d-\d\d$/.test(t) || t === date) return; if (S.days[t] && hasData(S.days[t]) && !confirm('Esa fecha ya tiene datos. ¿Reemplazar?')) return; S.days[t] = S.days[date]; delete S.days[date]; date = t; save(); load() };
+
+        dedupe(); routes(); clients(); load(); $('#in').focus();
+    </script>
+<script src="motor.js"></script>
+<script src="creditos.js"></script>
+<script src="lista.js"></script>
+<script src="config.js"></script>
+<script src="nube.js"></script>
+    </body>
+
+</html>>
