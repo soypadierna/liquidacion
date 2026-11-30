@@ -1,11 +1,11 @@
-<<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width,initial-scale=1">
-        <title>Liquidación</title>
-        <style>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Liquidación</title>
+    <style>
         :root {
             --bg: #f6f7f9;
             --fg: #1c1f23;
@@ -160,114 +160,113 @@
             display: grid;
             gap: 12px
         }
-    </style>
-    </head>
 
-    <body>
-        <header>
-            <nav class="row">
-                <button data-t="liq" class="on">Liquidación</button>
-                <button data-t="cli">Clientes</button>
-                <button data-t="pag">Pagos</button>
-            </nav>
-            <input type="date" id="dt"><select id="ruta"></select><span
-                style="flex:1"></span>
-            <button class="g" id="exp">Exportar</button>
-            <button class="g" id="mv">Mover día</button>
-            <label class="g"
-                style="cursor:pointer;padding:6px 8px;border:1px solid var(--bd);border-radius:6px">Importar<input
-                    type="file" id="imp" hidden accept=".json"></label>
-        </header>
-        <main>
-            <div id="liq" class="tab">
-                <section>
-                    <div class="row"><label>Base <input id="base"
-                                size="8"></label><label>Km <input id="km"
-                                size="8"></label></div>
-                </section>
-                <section>
-                    <h3>Registro rápido <span class="mut">(Alt+L)</span></h3>
-                    <input id="in" style="width:100%" autocomplete="off"
-                        placeholder="marta 5 · marta s3 · marta 5 s3 · marta x · marta a">
-                    <div class="sug" id="sug"></div>
-                    <div class="mut">5 efectivo · s3 SINPE · c cancela · x no
-                        pagó · a paga a Andrés · #1/#2 tarjeta · ↑↓
-                        elige · Enter
-                        guarda (repetir cliente = reemplaza)</div>
-                    <div id="chips"></div>
-                    <details>
-                        <summary class="mut" id="pend"></summary>
-                        <div id="pl" class="mut"></div>
-                    </details>
-                </section>
-                <section>
-                    <h3>Refinanciados</h3><button class="g" id="bref">+
-                        Refinanciado (Alt+1)</button>
-                    <div id="cref"></div>
-                    <div id="f-ref" class="f hide"></div>
-                </section>
-                <section>
-                    <h3>Nuevos</h3><button class="g" id="bnue">+ Nuevo
-                        (Alt+2)</button>
-                    <div id="cnue"></div>
-                    <div id="f-nue" class="f hide"></div>
-                </section>
-                <section class="row" style="align-items:flex-start">
-                    <div style="flex:1;min-width:240px">
-                        <h3>Gastos <span class="mut">(Alt+G)</span></h3><input
-                            id="gin" style="width:100%"
-                            placeholder="gasolina 3">
-                        <div id="cgas"></div>
-                    </div>
-                    <div style="flex:1;min-width:240px">
-                        <h3>Ingresos extra <span
-                                class="mut">(Alt+X)</span></h3><input id="xin"
-                            style="width:100%"
-                            placeholder="concepto 5  (s5 = sinpe)">
-                        <div id="cext"></div>
-                    </div>
-                </section>
-                <section>
-                    <h3>Notas <span class="mut">(una por línea,
-                            "Cliente: idea")</span></h3><textarea id="notas"
-                        rows="3"></textarea>
-                </section>
-                <section>
-                    <h3>Reporte</h3><textarea id="out" rows="24"
-                        readonly></textarea><button id="copy">Copiar para
-                        WhatsApp</button>
-                </section>
-            </div>
-            <div id="cli" class="tab hide">
-                <section>
-                    <h3>Registro masivo</h3>
-                    <div class="mut">Una línea por cliente: <b>nombre ; ruta ;
-                            teléfono ; dirección ; ubicación</b>. Tarjeta
-                        doble: agrega #1 o #2 al nombre. También puedes pegar
-                        columnas de Excel.</div>
-                    <textarea id="bulk" rows="6"
-                        placeholder="Marta Pérez #1 ; Ruta 1 ; 8888-0000 ; Barrio Norte"></textarea>
-                    <button id="addc">Agregar clientes</button> <span id="msg"
-                        class="mut"></span>
-                </section>
-                <section>
-                    <h3>Clientes <span id="tot" class="mut"></span></h3><input
-                        id="cf" placeholder="buscar..."
-                        style="width:100%">
-                    <div id="cl2"></div>
-                </section>
-            </div>
-            <div id="pag" class="tab hide">
-                <section>
-                    <h3>Pagos por cliente</h3>
-                    <input id="pf" list="cl" placeholder="buscar cliente..."
-                        style="width:100%">
-                    <div id="pr"></div>
-                </section>
-            </div>
-            <datalist id="cl"></datalist>
-        </main>
-        <script>
+        @media (pointer: coarse) {
+
+            input,
+            select,
+            textarea {
+                font-size: 16px
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <nav class="row">
+            <button data-t="liq" class="on">Liquidación</button>
+            <button data-t="cli">Clientes</button>
+            <button data-t="pag">Pagos</button>
+        </nav>
+        <input type="date" id="dt"><select id="ruta"></select><span style="flex:1"></span>
+        <button class="g" id="exp">Exportar</button>
+        <button class="g" id="mv">Mover día</button>
+        <label class="g"
+            style="cursor:pointer;padding:6px 8px;border:1px solid var(--bd);border-radius:6px">Importar<input
+                type="file" id="imp" hidden accept=".json"></label>
+    </header>
+    <main>
+        <div id="liq" class="tab">
+            <section>
+                <div class="row"><label>Base <input id="base" size="8"></label><label>Km <input id="km"
+                            size="8"></label></div>
+            </section>
+            <section>
+                <h3>Registro rápido <span class="mut">(Alt+L)</span></h3>
+                <input id="in" style="width:100%" autocomplete="off"
+                    placeholder="marta 5 · marta s3 · marta 5 s3 · marta x · marta a">
+                <div class="sug" id="sug"></div>
+                <div class="mut">5 efectivo · s3 SINPE · c cancela · x no
+                    pagó · a paga a Andrés · #1/#2 tarjeta · ↑↓
+                    elige · Enter
+                    guarda (repetir cliente = reemplaza)</div>
+                <div id="chips"></div>
+                <details>
+                    <summary class="mut" id="pend"></summary>
+                    <div id="pl" class="mut"></div>
+                </details>
+            </section>
+            <section>
+                <h3>Refinanciados</h3><button class="g" id="bref">+
+                    Refinanciado (Alt+1)</button>
+                <div id="cref"></div>
+                <div id="f-ref" class="f hide"></div>
+            </section>
+            <section>
+                <h3>Nuevos</h3><button class="g" id="bnue">+ Nuevo
+                    (Alt+2)</button>
+                <div id="cnue"></div>
+                <div id="f-nue" class="f hide"></div>
+            </section>
+            <section class="row" style="align-items:flex-start">
+                <div style="flex:1;min-width:240px">
+                    <h3>Gastos <span class="mut">(Alt+G)</span></h3><input id="gin" style="width:100%"
+                        placeholder="gasolina 3">
+                    <div id="cgas"></div>
+                </div>
+                <div style="flex:1;min-width:240px">
+                    <h3>Ingresos extra <span class="mut">(Alt+X)</span></h3><input id="xin" style="width:100%"
+                        placeholder="concepto 5  (s5 = sinpe)">
+                    <div id="cext"></div>
+                </div>
+            </section>
+            <section>
+                <h3>Notas <span class="mut">(una por línea,
+                        "Cliente: idea")</span></h3><textarea id="notas" rows="3"></textarea>
+            </section>
+            <section>
+                <h3>Reporte</h3><textarea id="out" rows="24" readonly></textarea><button id="copy">Copiar para
+                    WhatsApp</button>
+            </section>
+        </div>
+        <div id="cli" class="tab hide">
+            <section>
+                <h3>Registro masivo</h3>
+                <div class="mut">Una línea por cliente: <b>nombre ; ruta ;
+                        teléfono ; dirección ; ubicación</b>. Tarjeta
+                    doble: agrega #1 o #2 al nombre. También puedes pegar
+                    columnas de Excel.</div>
+                <textarea id="bulk" rows="6"
+                    placeholder="Marta Pérez #1 ; Ruta 1 ; 8888-0000 ; Barrio Norte"></textarea>
+                <button id="addc">Agregar clientes</button> <span id="msg" class="mut"></span>
+            </section>
+            <section>
+                <h3>Clientes <span id="tot" class="mut"></span></h3><input id="cf" placeholder="buscar..."
+                    style="width:100%">
+                <div id="cl2"></div>
+            </section>
+        </div>
+        <div id="pag" class="tab hide">
+            <section>
+                <h3>Pagos por cliente</h3>
+                <input id="pf" list="cl" placeholder="buscar cliente..." style="width:100%">
+                <div id="pr"></div>
+            </section>
+        </div>
+        <datalist id="cl"></datalist>
+    </main>
+    <script>
         const $ = s => document.querySelector(s), n = x => String(Math.round(x * 100) / 100);
         const esc = x => String(x).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
         const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -276,38 +275,38 @@
         const cname = c => c.name + (c.card ? ` (#${c.card})` : '');
 
         const splitCard = t => { t = String(t).trim().replace(/\s+/g, ' '); const m = t.match(/\s*(?:\(#([12])\)|#([12]))$/); return m ? { name: t.slice(0, m.index).trim(), card: m[1] || m[2] } : { name: t, card: '' } };
-const ckey = (name, card) => norm(name).replace(/\s+/g, ' ').trim() + '|' + (card || '');
-function getClient(text, route, extra = {}) {
-    const p = splitCard(text), k = ckey(p.name, p.card);
-    const m = S.clients.filter(c => ckey(c.name, c.card) === k);
-    let c = m.find(c => c.route === route) || (!route ? m[0] : m.find(c => !c.route));
-    if (!c) { c = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ...p, route, phone: '', addr: '', loc: '' }; S.clients.push(c) }
-    c.route = c.route || route;
-    Object.entries(extra).forEach(([f, v]) => c[f] = c[f] || v || '');
-    return c
-}
-function dedupe() {
-    const keep = [], map = {};
-    S.clients.slice().sort((a, b) => !!b.route - !!a.route).forEach(c => {
-        const m = keep.filter(k => ckey(k.name, k.card) === ckey(c.name, c.card) && (!k.route || !c.route || k.route === c.route));
-        if (m.length !== 1) return keep.push(c);
-        ['route', 'phone', 'addr', 'loc'].forEach(f => m[0][f] = m[0][f] || c[f]); map[c.id] = m[0].id
-    });
-    S.clients = keep;
-    Object.values(S.days).forEach(d => {
-        const out = [];
-        d.e.forEach(x => {
-            let c = keep.find(k => k.id === (map[x.id] || x.id));
-            if (!c) { const p = splitCard(x.nm), m = keep.filter(k => ckey(k.name, k.card) === ckey(p.name, p.card)); if (m.length === 1) c = m[0] }
-            if (c) { x.id = c.id; x.nm = cname(c) }
-            const y = out.find(o => o.id === x.id);
-            if (!y) return out.push(x);
-            y.e = (y.e || 0) + (x.e || 0); y.s = (y.s || 0) + (x.s || 0); y.c = y.c || x.c; y.k = y.k === 'p' || x.k === 'p' ? 'p' : x.k
-        });
-        d.e = out
-    });
-    save()
-}
+        const ckey = (name, card) => norm(name).replace(/\s+/g, ' ').trim() + '|' + (card || '');
+        function getClient(text, route, extra = {}) {
+            const p = splitCard(text), k = ckey(p.name, p.card);
+            const m = S.clients.filter(c => ckey(c.name, c.card) === k);
+            let c = m.find(c => c.route === route) || (!route ? m[0] : m.find(c => !c.route));
+            if (!c) { c = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ...p, route, phone: '', addr: '', loc: '' }; S.clients.push(c) }
+            c.route = c.route || route;
+            Object.entries(extra).forEach(([f, v]) => c[f] = c[f] || v || '');
+            return c
+        }
+        function dedupe() {
+            const keep = [], map = {};
+            S.clients.slice().sort((a, b) => !!b.route - !!a.route).forEach(c => {
+                const m = keep.filter(k => ckey(k.name, k.card) === ckey(c.name, c.card) && (!k.route || !c.route || k.route === c.route));
+                if (m.length !== 1) return keep.push(c);
+                ['route', 'phone', 'addr', 'loc'].forEach(f => m[0][f] = m[0][f] || c[f]); map[c.id] = m[0].id
+            });
+            S.clients = keep;
+            Object.values(S.days).forEach(d => {
+                const out = [];
+                d.e.forEach(x => {
+                    let c = keep.find(k => k.id === (map[x.id] || x.id));
+                    if (!c) { const p = splitCard(x.nm), m = keep.filter(k => ckey(k.name, k.card) === ckey(p.name, p.card)); if (m.length === 1) c = m[0] }
+                    if (c) { x.id = c.id; x.nm = cname(c) }
+                    const y = out.find(o => o.id === x.id);
+                    if (!y) return out.push(x);
+                    y.e = (y.e || 0) + (x.e || 0); y.s = (y.s || 0) + (x.s || 0); y.c = y.c || x.c; y.k = y.k === 'p' || x.k === 'p' ? 'p' : x.k
+                });
+                d.e = out
+            });
+            save()
+        }
 
         const amt = t => { const tk = String(t).trim().replace(',', '.').split(/\s+/); let e = 0, s = 0; for (const w of tk) { const m = w.match(/^(s)?(\d+(?:\.\d+)?)$/i); if (!m) return null; m[1] ? s += +m[2] : e += +m[2] } return (e || s) ? { m: e + s, e, s, c: s && !e ? 's' : 'e' } : null };
         const es = a => a.e !== undefined ? a : { e: a.c === 's' ? 0 : a.m, s: a.c === 's' ? a.m : 0 };
@@ -316,7 +315,7 @@ function dedupe() {
         const pl = o => `${o.nq} ${{ d: 'días', s: 'semanas', q: 'quincenas' }[o.pu]}`;
         const hasData = d => d.e.length || d.ref.length || d.nue.length || d.gas.length;
         function prevCaja() { const k = Object.keys(S.days).filter(k => k < date && hasData(S.days[k])).sort().pop(); return k ? T(S.days[k]).caja : 0 }
-        function day() { return S.days[date] || (S.days[date] = { base: String(prevCaja() || ''), km: '', e: [], ref: [], nue: [], gas: [], ext: [], notas: '' }) }
+        function day() { return S.days[date] || (S.days[date] = { base: '', km: '', e: [], ref: [], nue: [], gas: [], ext: [], notas: '' }) }
         function T(d) {
             const t = { ts: 0, te: 0, rs: 0, re: 0, ns: 0, ne: 0, g: 0, xe: 0, xt: 0, ent: 0, pre: 0 };
             d.e.forEach(x => { if (x.k === 'p') { t.ts += x.s; t.te += x.e } });
@@ -371,38 +370,38 @@ function dedupe() {
             while (i > 0) { const w = tk[i - 1].toLowerCase(); if (w === 'x' || w === 'a') { r.k = w; i-- } else if (w === 'c') { r.c = 1; i-- } else { const a = amt(w); if (a) { r[a.c] += a.m; r.k = 'p'; i-- } else break } }
             r.q = tk.slice(0, i).join(' '); return r
         }
-function sug() {
-    const p = parseEntry($('#in').value), q = norm(p.q), w = q.split(' ').filter(Boolean), rt = $('#ruta').value;
-    const plain = c => norm(c.name + (c.card ? ' #' + c.card : ''));
-    const score = c => (plain(c) === q ? 8 : 0) + (rt && c.route === rt ? 4 : 0) + (plain(c).startsWith(q) ? 2 : 0);
-    cand = w.length ? S.clients.filter(c => w.every(x => (plain(c) + ' ' + norm(cname(c))).includes(x))).sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name)).slice(0, 8) : [];
-    if (w.length && !cand.some(c => plain(c) === q || norm(cname(c)) === q)) cand.push({ nuevo: true });
-    idx = 0; paint()
-}
-function paint() {
-    const p = parseEntry($('#in').value);
-    $('#sug').innerHTML = cand.map((c, i) => `<div data-s="${i}" style="cursor:pointer" class="${i === idx ? 'on' : ''}">${c.nuevo ? `➕ Crear «${esc(p.q)}»` : `${esc(cname(c))} <span style="opacity:.7">${esc(c.route || '')}</span>`}</div>`).join('')
-}
-function commit() {
-    const p = parseEntry($('#in').value); let c = cand[idx]; if (!p.k || !p.q || !c) return;
-    if (c.nuevo) { c = getClient(p.q, $('#ruta').value); routes(); clients() }
-    const d = day();
-    d.e = d.e.filter(x => x.id !== c.id);
-    d.e.push({ id: c.id, nm: cname(c), e: p.e, s: p.s, k: p.k, c: p.c });
-    $('#in').value = ''; cand = []; idx = 0; paint(); render()
-}
-$('#in').oninput = sug;
-$('#in').onkeydown = e => {
-    if (e.key === 'ArrowDown') { idx = Math.max(0, Math.min(idx + 1, cand.length - 1)); paint(); e.preventDefault() }
-    else if (e.key === 'ArrowUp') { idx = Math.max(idx - 1, 0); paint(); e.preventDefault() }
-    else if (e.key === 'Enter') commit()
-};
-$('#sug').onclick = e => {
-    const el = e.target.closest('[data-s]'); if (!el) return; idx = +el.dataset.s;
-    if (parseEntry($('#in').value).k) return commit();
-    const c = cand[idx]; if (!c.nuevo) $('#in').value = c.name + (c.card ? ' #' + c.card : '') + ' ';
-    $('#in').focus(); if (!c.nuevo) sug()
-};
+        function sug() {
+            const p = parseEntry($('#in').value), q = norm(p.q), w = q.split(' ').filter(Boolean), rt = $('#ruta').value;
+            const plain = c => norm(c.name + (c.card ? ' #' + c.card : ''));
+            const score = c => (plain(c) === q ? 8 : 0) + (rt && c.route === rt ? 4 : 0) + (plain(c).startsWith(q) ? 2 : 0);
+            cand = w.length ? S.clients.filter(c => w.every(x => (plain(c) + ' ' + norm(cname(c))).includes(x))).sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name)).slice(0, 8) : [];
+            if (w.length && !cand.some(c => plain(c) === q || norm(cname(c)) === q)) cand.push({ nuevo: true });
+            idx = 0; paint()
+        }
+        function paint() {
+            const p = parseEntry($('#in').value);
+            $('#sug').innerHTML = cand.map((c, i) => `<div data-s="${i}" style="cursor:pointer" class="${i === idx ? 'on' : ''}">${c.nuevo ? `➕ Crear «${esc(p.q)}»` : `${esc(cname(c))} <span style="opacity:.7">${esc(c.route || '')}</span>`}</div>`).join('')
+        }
+        function commit() {
+            const p = parseEntry($('#in').value); let c = cand[idx]; if (!p.k || !p.q || !c) return;
+            if (c.nuevo) { c = getClient(p.q, $('#ruta').value); routes(); clients() }
+            const d = day();
+            d.e = d.e.filter(x => x.id !== c.id);
+            d.e.push({ id: c.id, nm: cname(c), e: p.e, s: p.s, k: p.k, c: p.c });
+            $('#in').value = ''; cand = []; idx = 0; paint(); render()
+        }
+        $('#in').oninput = sug;
+        $('#in').onkeydown = e => {
+            if (e.key === 'ArrowDown') { idx = Math.max(0, Math.min(idx + 1, cand.length - 1)); paint(); e.preventDefault() }
+            else if (e.key === 'ArrowUp') { idx = Math.max(idx - 1, 0); paint(); e.preventDefault() }
+            else if (e.key === 'Enter') commit()
+        };
+        $('#sug').onclick = e => {
+            const el = e.target.closest('[data-s]'); if (!el) return; idx = +el.dataset.s;
+            if (parseEntry($('#in').value).k) return commit();
+            const c = cand[idx]; if (!c.nuevo) $('#in').value = c.name + (c.card ? ' #' + c.card : '') + ' ';
+            $('#in').focus(); if (!c.nuevo) sug()
+        };
         // gastos y extras
         function line(id, key, ext) {
             $(id).onkeydown = e => {
@@ -505,11 +504,11 @@ $('#sug').onclick = e => {
 
         dedupe(); routes(); clients(); load(); $('#in').focus();
     </script>
-<script src="motor.js"></script>
-<script src="creditos.js"></script>
-<script src="lista.js"></script>
-<script src="config.js"></script>
-<script src="nube.js"></script>
-    </body>
+    <script src="motor.js"></script>
+    <script src="creditos.js"></script>
+    <script src="lista.js"></script>
+    <script src="config.js"></script>
+    <script src="nube.js"></script>
+</body>
 
-</html>>
+</html>
