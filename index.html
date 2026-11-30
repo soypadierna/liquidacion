@@ -394,13 +394,17 @@
         $('#in').onkeydown = e => {
             if (e.key === 'ArrowDown') { idx = Math.max(0, Math.min(idx + 1, cand.length - 1)); paint(); e.preventDefault() }
             else if (e.key === 'ArrowUp') { idx = Math.max(idx - 1, 0); paint(); e.preventDefault() }
-            else if (e.key === 'Enter') commit()
+            else if (e.key === 'Enter' && cand[idx]) { e.preventDefault(); pick(idx) }
         };
-        $('#sug').onclick = e => {
-            const el = e.target.closest('[data-s]'); if (!el) return; idx = +el.dataset.s;
+        function pick(i) {
+            idx = i;
             if (parseEntry($('#in').value).k) return commit();
-            const c = cand[idx]; if (!c.nuevo) $('#in').value = c.name + (c.card ? ' #' + c.card : '') + ' ';
+            const c = cand[idx]; if (!c) return;
+            if (!c.nuevo) $('#in').value = c.name + (c.card ? ' #' + c.card : '') + ' ';
             $('#in').focus(); if (!c.nuevo) sug()
+        }
+        $('#sug').onclick = e => {
+            const el = e.target.closest('[data-s]'); if (el) pick(+el.dataset.s)
         };
         // gastos y extras
         function line(id, key, ext) {
