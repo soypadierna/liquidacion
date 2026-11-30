@@ -1,6 +1,6 @@
 // Permite abrir la app sin señal. Al cambiar cualquier archivo, sube el número de VERSION.
-const VERSION = 'liq-v3';
-const ARCHIVOS = ['./', 'index.html', 'motor.js', 'creditos.js', 'lista.js', 'config.js', 'nube.js'];
+const VERSION = 'liq-v4';
+const ARCHIVOS = ['./', 'index.html', 'motor.js', 'motor-interes.js', 'creditos.js', 'lista.js', 'config.js', 'nube.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION)
     .then(c => c.addAll(ARCHIVOS.map(a => new Request(a, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
