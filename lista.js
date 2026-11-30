@@ -27,7 +27,7 @@
                     const l = Creditos.delCliente(c.id).filter(x => x.inicio <= date);
                     sinDatos = !l.length && !c.inactivo;
                     l.forEach(x => {
-                        const a = Motor.agenda(x.motor, date, hoyReal());
+                        const a = Creditos.motor(x.motor).agenda(x.motor, date, hoyReal());
                         if (a) { ag = a; credito = x }
                         const r = x.motor.reagendas.filter(r => r.fecha === date);
                         if (r.length) { hoyReag = r; credito = credito || x }
@@ -141,7 +141,7 @@
         if (!plan.length) return alert('Marca al menos una cuota');
         const listas = [], segunda = [], errores = [];
         const probar = (p, motivo2) => {
-            const r = Motor.reagendar(p.f.credito.motor, { fecha: date, n: p.num, nueva, tipo, motivo, motivo2 });
+            const r = Creditos.motor(p.f.credito.motor).reagendar(p.f.credito.motor, { fecha: date, n: p.num, nueva, tipo, motivo, motivo2 });
             listas.push({ p, r: { ...r, id: uid(), credito: p.f.credito.id, cli: p.f.c.id } })
         };
         plan.forEach(p => { try { probar(p) } catch (e) { e.requiereSegunda ? segunda.push(p) : errores.push(`${nombre(p.f.c)}: ${e.message}`) } });

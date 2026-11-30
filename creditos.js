@@ -12,6 +12,7 @@
     const diasOk = l => l.every(d => d >= 1 && d <= 31);
     const esFecha = f => /^\d{4}-\d\d-\d\d$/.test(f) && !isNaN(new Date(f + 'T12:00:00Z')) && sumar(f, 0) === f;
     const domingo = f => new Date(f + 'T12:00:00Z').getUTCDay() === 0;
+    const MT = m => m.tipo ? window.Interes : Motor; // créditos de interés usan Interes; los demás, Motor
 
     // Respaldo único antes de tocar los datos
     try { if (!localStorage.liq_antes_creditos && localStorage.liq) localStorage.liq_antes_creditos = localStorage.liq } catch (e) { alert('No se pudo crear el respaldo interno. Usa "Exportar" antes de continuar.') }
@@ -25,7 +26,9 @@
             const frecuencia = FREC[o.pu], fijos = dias(o.df), modo = frecuencia === 'quincenal' && fijos.length ? 'fijas' : 'cada15';
             l.push({
                 id: o.cr.id, tipo: t, inicio: k, desde: t === 'ref' ? sumar(k, 1) : k, form: o,
-                datos: { frecuencia, modo, diasFijos: fijos, cuota: num(o.q), saldoInicial: num(o.t), num: o.nq, primera: o.pc || Motor.primeraCuota(k, frecuencia, modo, fijos) }
+                datos: o.tipo
+                    ? { tipo: o.tipo, frecuencia, modo, diasFijos: fijos, base: o.b.m, pct: num(o.pct), capCuota: num(o.cap) || 0, recalculos: [], primera: o.pc || Motor.primeraCuota(k, frecuencia, modo, fijos) }
+                    : { frecuencia, modo, diasFijos: fijos, cuota: num(o.q), saldoInicial: num(o.t), num: o.nq, primera: o.pc || Motor.primeraCuota(k, frecuencia, modo, fijos) }
             })
         })));
         l.sort((a, b) => a.desde.localeCompare(b.desde));
@@ -33,7 +36,7 @@
             const sig = l[i + 1], pagos = [];
             Object.keys(S.days).sort().forEach(k => {
                 if (k < c.desde || (sig && k >= sig.desde)) return;
-                S.days[k].e.forEach(x => { if (x.id === id && x.k === 'p') pagos.push({ fecha: k, monto: r2((x.e || 0) + (x.s || 0)), c: !!x.c }) })
+                S.days[k].e.forEach(x => { if (x.id === id && x.k === 'p') pagos.push({ fecha: k, monto: r2((x.e || 0) + (x.s || 0)), c: !!x.c, adelanto: !!x.adelanto, just: x.just || '' }) })
             });
             const ref = sig && sig.tipo === 'ref' ? sig : null;
             if (ref && ref.form.rc) pagos.push({ fecha: ref.inicio, monto: ref.form.rc.m });
@@ -41,8 +44,13 @@
         })
     }
     function situacion(c, f) {
-        const m = c.motor, e = Motor.estado(m, f);
+        const m = c.motor, e = MT(m).estado(m, f);
         if (c.ref && c.ref.inicio <= f) return { cerrado: 'Saldado por refinanciación', saldo: 0, e };
+        if (m.tipo) {
+            if (e.cierre) return { cerrado: e.cierre.motivo === 'c' && e.saldo > 0 ? `Cancelado (diferencia ${n(e.saldo)})` : 'Cancelado', saldo: 0, e };
+            if (m.cierre && m.cierre.fecha < f) return { cerrado: 'Reemplazado', saldo: 0, e };
+            return { cerrado: null, saldo: e.saldo, e }
+        }
         const canc = m.pagos.some(p => p.c && p.fecha <= f);
         if (canc) return { cerrado: e.saldo > 0 ? `Cancelado (diferencia ${n(e.saldo)})` : 'Cancelado', saldo: 0, e };
         if (e.saldo <= 0) return { cerrado: 'Pagado', saldo: 0, e };
@@ -91,6 +99,7 @@
             }
             if (delCliente(destino.id, propio).some(c => c.inicio > date)) return alert('Esa tarjeta tiene un crédito con fecha posterior');
             const ant = abierto(destino.id, date, propio), rc = amt(v('rc'));
+            if (ant && ant.motor.tipo) return alert('Refinanciar créditos de interés aún no está disponible (cambio 3b).');
             if (v('rc') && !rc) return alert('"Recibí" no es válido');
             if (v('en') && !amt(v('en')) && v('en') !== '0') return alert('"Entregado" no es válido');
             if (ant) {
@@ -194,13 +203,17 @@
             try {
                 filas = delCliente(c.id).filter(x => x.inicio <= date).reverse().map(x => {
                     const s = situacion(x, date), quitar = x.tipo === 'existente' ? ` <button class="g" data-a="quitar" data-id="${x.id}">Borrar datos</button>` : '';
-                    if (s.cerrado) return `<div class="mut">• ${x.inicio} · ${s.cerrado} · deuda inicial ${n(x.datos.saldoInicial)}${x.form && x.form.jr ? ' · ' + esc(x.form.jr) : ''}${quitar}</div>`;
+                    if (s.cerrado) return `<div class="mut">• ${x.inicio} · ${s.cerrado} · deuda inicial ${n(x.motor.tipo ? x.datos.base : x.datos.saldoInicial)}${x.form && x.form.jr ? ' · ' + esc(x.form.jr) : ''}${quitar}</div>`;
+                                        if (x.motor.tipo) {
+                        const q2 = s.e.cuotas.slice().sort((a, b) => a.fecha.localeCompare(b.fecha)), at2 = q2.filter(z => z.fecha < date && !z.cerrada), px2 = q2.find(z => z.fecha >= date && !z.cerrada);
+                        return `<div>✅ ${x.motor.tipo === 'interes' ? 'solo interés' : 'interés + capital'} ${x.motor.frecuencia} · capital ${n(s.e.capital)}${s.e.deuda ? ` · deuda ${n(s.e.deuda)}` : ''} · interés ${n(s.e.cuotaMinima)}${at2.length ? ` · <b>atrasadas ${at2.length} desde ${at2[0].fecha}</b>` : ''} · próxima ${px2 ? px2.fecha : '—'}${quitar}</div>`
+                    }
                     const qs = s.e.cuotas, atr = qs.filter(z => z.fecha < date && !z.pagado), prox = qs.find(z => z.fecha >= date && z.pagado < z.monto);
                     const resto = qs.filter(z => z.fecha <= date && z.pagado).reduce((a, z) => a + z.monto - z.pagado, 0) / 100;
                     return `<div>✅ ${x.datos.frecuencia} · cuota ${n(x.datos.cuota)} · saldo ${n(s.saldo)}${atr.length ? ` · <b>atrasadas ${atr.length} desde ${atr.map(z => z.fecha).sort()[0]}</b>` : ''}${resto ? ` · resto ${n(resto)}` : ''} · ${prox ? 'próxima ' + prox.fecha : qs.every(z => z.fecha < date) ? 'plazo vencido' : 'sin cuotas por cubrir'}${quitar}</div>`
                 }).join('')
             } catch (e) { filas = `<div>⚠️ Datos con error: ${esc(e.message)}</div>` }
-            const libre = !c.inactivo && !abierto(c.id, date);
+            let libre = false; try { libre = !c.inactivo && !abierto(c.id, date) } catch (e) { }
             return `<div style="margin:8px 0"><b>${esc(cname(c))}</b> <span class="mut">${esc(c.route || '')}</span> <button class="g" data-a="ren" data-id="${c.id}">Renombrar</button>${libre ? ` <button class="g" data-a="alta" data-id="${c.id}">Activar existente</button>` : ''}${filas}</div>`
         }).join('') || '<div class="mut">Todavía no hay créditos.</div>'
     }
@@ -273,7 +286,7 @@
     // Sugerencias, por si el campo aún no está conectado
     if (!$('#in').oninput) $('#in').addEventListener('input', () => { idx = 0; sug() });
 
-    window.Creditos = { delCliente, situacion, conCredito };
+    window.Creditos = { delCliente, situacion, conCredito, motor: MT };
 
     const renderOriginal = render;
     render = function () { S.altas = S.altas || []; renderOriginal(); panel() };
