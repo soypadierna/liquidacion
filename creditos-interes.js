@@ -53,7 +53,119 @@
         };
     }
 
-    if (enNode) { module.exports = { preparar }; return }
+
+    // ---------- cliente existente (cambio 3a-2) ----------
+    const r2 = x => Math.round(x * 100) / 100;
+    // Mismo reparto que amt() de index.html: 5 · s3 · 5 s3 · 5,5 (la prueba lo compara con el amt real)
+    function parseMonto(t) {
+        const tk = String(t).trim().replace(',', '.').split(/\s+/); let e = 0, s = 0;
+        for (const w of tk) { const m = w.match(/^(s)?(\d+(?:\.\d+)?)$/i); if (!m) return null; m[1] ? s += +m[2] : e += +m[2] }
+        return (e || s) ? { m: e + s, e, s } : null;
+    }
+    const lineas = t => String(t || '').split(/\r?\n/).map((x, i) => ({ n: i + 1, t: x.trim() })).filter(x => x.t);
+    const SI = ['adelanto', 'si', 'sí', 'a', '1'], NO = ['', 'no', '0'];
+    // Fechas en que el cliente ya tiene una entrada en S.days[f].e (pago, no pagó, Andrés)
+    const ocupadosDe = (S, id) => Object.keys(S.days).filter(k => (S.days[k].e || []).some(x => x.id === id)).sort();
+
+    // d = { cli:{id,nm,repetido,tarjetas,desdes}, altaId, tipo, base, pct, fr, cap, df, ruta, inicio, pc, recalculos (texto), abonos (texto) }
+    // ocupados = fechas ya usadas por el cliente. No toca ningún dato: devuelve { error } o { ok, alta, pagos, resumen, avisos, ruta }.
+    function prepararExistente(d, hoy, ocupados) {
+        const cli = d.cli || {}, inicio = String(d.inicio || '').trim(), errs = [];
+        if (!cli.id || !cli.nm) return { error: 'Falta el cliente' };
+        if (cli.repetido) return { error: 'Primero une o renombra los registros repetidos de este cliente' };
+        if ((cli.tarjetas || 1) > 3) return { error: 'Máximo 3 créditos por cliente' };
+        if (!fechaOk(inicio)) return { error: 'Fecha de inicio: usa AAAA-MM-DD' };
+        if (inicio > hoy) return { error: 'La fecha de inicio no puede ser futura' };
+        if ((cli.desdes || []).some(x => x >= inicio)) return { error: 'Ya hay un crédito desde esa fecha o después' };
+        if (!String(d.ruta || '').trim()) return { error: 'Falta la ruta' };
+        const base = num(d.base);
+        const r = preparar({ tipo: d.tipo, base, pct: d.pct, fr: d.fr, cap: d.cap, df: d.df, pc: d.pc }, inicio);
+        if (r.error) return { error: r.error };
+        const fr = r.extras.fr, fijos = dias(d.df), modo = fr === 'quincenal' && fijos.length ? 'fijas' : 'cada15';
+        const pc = String(d.pc || '').trim(), primera = pc || M.primeraCuota(inicio, fr, modo, fijos);
+
+        // recálculos (solo solo-interés)
+        const rec = [], vistos = {}, lr = lineas(d.recalculos);
+        if (lr.length && d.tipo !== 'interes') errs.push('Los recálculos son solo del crédito de solo interés');
+        else lr.forEach(({ n, t }) => {
+            if (!fechaOk(t)) errs.push(`Recálculo, línea ${n}: fecha inválida (usa AAAA-MM-DD)`);
+            else if (t < inicio || t > hoy) errs.push(`Recálculo, línea ${n}: debe estar entre el inicio (${inicio}) y hoy (${hoy})`);
+            else if (vistos[t]) errs.push(`Recálculo, línea ${n}: fecha repetida (${t}, ya en la línea ${vistos[t]})`);
+            else { vistos[t] = n; rec.push({ fecha: t }) }
+        });
+
+        // abonos: fecha ; monto ; adelanto ; justificación
+        const ab = [], vistas = {}, oc = new Set(ocupados || []);
+        lineas(d.abonos).forEach(({ n, t }) => {
+            // separa solo los 3 primeros ; o tabuladores: la justificación puede llevar ; y se guarda tal cual
+            const p = [], le = []; let resto = t;
+            for (let k = 0; k < 3 && resto !== null; k++) { const i = resto.search(/;|\t/); if (i < 0) { p.push(resto.trim()); resto = null } else { p.push(resto.slice(0, i).trim()); resto = resto.slice(i + 1) } }
+            if (resto !== null) p.push(resto.trim());
+            if (p.length < 2) return errs.push(`Abono, línea ${n}: usa fecha ; monto ; adelanto ; justificación`);
+            const f = p[0], ad = (p[2] || '').toLowerCase(), just = (p[3] || '').replace(/[;\s]+$/, ''), m = parseMonto(p[1]);
+            if (!fechaOk(f)) le.push(`Abono, línea ${n}: fecha inválida (usa AAAA-MM-DD)`);
+            else if (f < inicio) le.push(`Abono, línea ${n}: ${f} es anterior al inicio (${inicio})`);
+            else if (f > hoy) le.push(`Abono, línea ${n}: ${f} es posterior a hoy (${hoy})`);
+            else if (vistas[f]) le.push(`Abono, línea ${n}: fecha repetida (${f}, ya en la línea ${vistas[f]}); un cliente tiene un solo registro por día`);
+            if (!m) le.push(`Abono, línea ${n}: monto inválido (ej. 5, s3, 5 s3)`);
+            if (!SI.includes(ad) && !NO.includes(ad)) le.push(`Abono, línea ${n}: adelanto debe ser vacío o: adelanto, si, a, 1`);
+            if (le.length) return errs.push(...le);
+            vistas[f] = n; ab.push({ fecha: f, e: m.e, s: m.s, adelanto: SI.includes(ad), just })
+        });
+        const dup = ab.filter(a => oc.has(a.fecha)).map(a => a.fecha);
+        if (dup.length) errs.push('Estos días ya tienen una entrada de este cliente (no se sobrescribe nada): ' + dup.join(', '));
+        if (errs.length) return { error: errs.slice(0, 10).join('\n') + (errs.length > 10 ? `\n... y ${errs.length - 10} errores más` : '') };
+
+        ab.sort((a, b) => a.fecha.localeCompare(b.fecha));
+        const cr = {
+            tipo: d.tipo, frecuencia: fr, modo, diasFijos: fijos, base, pct: r.extras.pct, primera, capCuota: r.extras.cap, recalculos: rec, reagendas: [],
+            pagos: ab.map(a => ({ fecha: a.fecha, monto: r2(a.e + a.s), c: false, just: a.just, adelanto: a.adelanto }))
+        };
+        let est, ag;
+        try { est = I.estado(cr, hoy); ag = I.agenda(cr, hoy, hoy) } catch (e) { return { error: 'El motor no pudo calcular el crédito: ' + e.message } }
+        const sobra = est.aplicados.filter(a => a.sobra > 0).map(a => a.fecha);
+        if (sobra.length) return { error: 'Hay abonos que sobran (más de lo que debe el crédito) en: ' + sobra.join(', ') + '. Revisa los montos y el capital inicial.' };
+        if (est.cierre || est.capital <= 0) return { error: `El crédito quedaría cancelado (capital 0)${est.cierre ? ' el ' + est.cierre.fecha : ''}. Revisa los montos y el capital inicial.` };
+        if (est.aplicados.length !== cr.pagos.length) return { error: 'El motor no aplicó todos los abonos' };
+
+        const sum = k => r2(est.aplicados.reduce((s, a) => s + a[k], 0));
+        const atr = est.cuotas.filter(q => q.fecha < hoy && !q.cerrada), prox = est.cuotas.find(q => q.fecha >= hoy && !q.cerrada);
+        const totE = r2(ab.reduce((s, a) => s + a.e, 0)), totS = r2(ab.reduce((s, a) => s + a.s, 0));
+        const resumen = {
+            capital: est.capital, deuda: est.deuda, cuotaMinima: est.cuotaMinima, primera,
+            atrasadas: ag ? ag.atrasadas : atr.length, desde: ag ? ag.desde : (atr[0] ? atr[0].fecha : null), proxima: prox ? prox.fecha : null,
+            abonos: ab.length, totE, totS, total: r2(totE + totS),
+            interes: r2(sum('interes') + sum('deuda')), capitalAbonado: sum('capital'), desdeCapital: sum('desdeCapital'), adelanto: sum('adelanto'),
+            sinJustificar: est.aplicados.filter(a => a.sinJustificar).map(a => a.fecha)
+        };
+        const avisos = [];
+        const doms = ab.filter(a => dom(a.fecha)).map(a => a.fecha);
+        if (doms.length) avisos.push('Abonos en domingo: ' + doms.join(', '));
+        if (resumen.sinJustificar.length) avisos.push('Abonos con faltante sin justificación: ' + resumen.sinJustificar.join(', '));
+        return {
+            ok: true, ruta: String(d.ruta).trim(), resumen, avisos,
+            alta: { id: d.altaId, cli: cli.id, desde: inicio, tipo: d.tipo, frecuencia: fr, modo, diasFijos: fijos, base, pct: r.extras.pct, primera, capCuota: r.extras.cap, recalculos: rec },
+            pagos: ab.map(a => {
+                const entrada = { id: cli.id, nm: cli.nm, e: a.e, s: a.s, k: 'p', c: 0 };
+                if (a.adelanto) entrada.adelanto = true;
+                if (a.just) entrada.just = a.just;
+                return { fecha: a.fecha, entrada }
+            })
+        };
+    }
+    // Guarda el resultado de prepararExistente. Todo o nada: si algún día ya tiene al cliente, lanza antes de tocar nada.
+    // No usa day() (solo opera sobre la fecha abierta) y no toca la base de ningún día.
+    function aplicarExistente(S, r) {
+        const choca = r.pagos.filter(p => ((S.days[p.fecha] || {}).e || []).some(x => x.id === p.entrada.id)).map(p => p.fecha);
+        if (choca.length) throw new Error('Días ocupados: ' + choca.join(', '));
+        S.altas = S.altas || []; S.altas.push(r.alta);
+        r.pagos.forEach(p => {
+            const d = S.days[p.fecha] = S.days[p.fecha] || { base: '', km: '', e: [], ref: [], nue: [], gas: [], ext: [], notas: '' };
+            d.e.push(p.entrada)
+        })
+    }
+
+    if (enNode) { module.exports = { preparar, prepararExistente, aplicarExistente, ocupadosDe, parseMonto }; return }
     let activo = false; try { activo = localStorage.liq_interes === '1' } catch (e) { }
     if (!activo) return;
     if (!I) return console.warn('creditos-interes.js: falta cargar motor-interes.js antes');
@@ -130,4 +242,76 @@
         if (e.code === 'Digit3') { e.preventDefault(); abrir('interes') }
         if (e.code === 'Digit4') { e.preventDefault(); abrir('intcap') }
     });
+
+    // ---------- completar cliente existente (3a-2) ----------
+    // Botón junto a cada "Completar" / "Activar existente" de la pestaña Créditos. Usa el <section id="cralta"> y
+    // solo clics con data-a "ai-*" (los de creditos.js dispararían guardarAlta).
+    (function () {
+        const cre = $('#cre'), raiz = $('#cralta');
+        if (!cre || !raiz || !window.Creditos) return console.warn('creditos-interes.js: falta la pestaña Créditos');
+        const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+        const nk = s => norm(String(s)).replace(/\s+/g, ' ').trim();
+        const hoyReal = () => new Date().toLocaleDateString('en-CA');
+        const q = x => raiz.querySelector(`[name=ai-${x}]`), val = x => q(x).value.trim();
+
+        // Un solo botón nuevo por botón de creditos.js; el observador no crea bucles porque revisa antes de insertar
+        function inyectar() {
+            document.querySelectorAll('#crf button[data-a="alta"], #crl button[data-a="alta"]').forEach(b => {
+                const s = b.nextElementSibling; if (s && s.dataset.a === 'ai-abrir') return;
+                const x = document.createElement('button'); x.className = 'g'; x.dataset.a = 'ai-abrir'; x.dataset.id = b.dataset.id;
+                x.textContent = 'Completar (interés)'; b.after(x)
+            })
+        }
+        const mo = new MutationObserver(inyectar);
+        ['#crf', '#crl'].forEach(s => mo.observe($(s), { childList: true })); inyectar();
+
+        const refrescarCampos = () => { const t = val('tipo'); raiz.querySelectorAll('[data-ai-solo]').forEach(x => x.classList.toggle('hide', x.dataset.aiSolo !== t)) };
+        function abrir(id) {
+            const c = S.clients.find(x => x.id === id); if (!c) return;
+            if (!raiz.classList.contains('hide') && !confirm('Hay un formulario abierto en Créditos; se descartará lo escrito. ¿Seguir?')) return;
+            raiz.classList.remove('hide'); raiz.dataset.id = c.id; raiz.dataset.ai = '1';
+            raiz.innerHTML = `<h3>Completar ${esc(cname(c))} (crédito de interés ya en curso)</h3><div class="grid">
+<label class="mut">Tipo<select name="ai-tipo" style="width:100%"><option value="">Elegir...</option><option value="interes">Solo interés (semanal)</option><option value="intcap">Interés + capital</option></select></label>
+<label class="mut">Capital INICIAL del crédito<input name="ai-base" inputmode="decimal" style="width:100%"></label>
+<label class="mut">Interés % (semana en solo interés · mes en interés + capital)<input name="ai-pct" inputmode="decimal" style="width:100%"></label>
+<label class="mut" data-ai-solo="intcap">Frecuencia: s semanal · q quincenal<input name="ai-fr" style="width:100%"></label>
+<label class="mut" data-ai-solo="intcap">Capital pactado por cuota<input name="ai-cap" inputmode="decimal" style="width:100%"></label>
+<label class="mut" data-ai-solo="intcap">Quincena fija: 15,30 (vacío = cada 15)<input name="ai-df" style="width:100%"></label>
+<label class="mut">Ruta<input name="ai-ruta" style="width:100%"></label>
+<label class="mut">Fecha de inicio REAL<input name="ai-inicio" type="date" style="width:100%"></label>
+<label class="mut">Primera cuota (vacío = automática desde el inicio)<input name="ai-pc" type="date" style="width:100%"></label></div>
+<label class="mut" data-ai-solo="interes">Recálculos del interés: una fecha por línea (AAAA-MM-DD, entre el inicio y hoy)<textarea name="ai-rec" rows="3"></textarea></label>
+<label class="mut">Abonos, una línea por abono: fecha ; monto ; adelanto ; justificación (monto: 5 · s3 · 5 s3 · 5,5 · adelanto: adelanto/si/a/1, opcional)<textarea name="ai-abonos" rows="8" placeholder="2026-10-12 ; 100&#10;2026-10-19 ; 150 ; ; &#10;2026-10-26 ; 60 ; ; no alcanzó, pagó mitad"></textarea></label>
+<button data-a="ai-guardar">Guardar</button> <button class="g" data-a="ai-cerrar">Cancelar</button>`;
+            q('ruta').value = c.route || ''; refrescarCampos(); raiz.scrollIntoView()
+        }
+        function guardar() {
+            const c = S.clients.find(x => x.id === raiz.dataset.id); if (!c || !raiz.dataset.ai) return;
+            const tipo = val('tipo'), ic = tipo === 'intcap', hoy = hoyReal();
+            const g = {}; S.clients.forEach(x => (g[nk(x.name) + '|' + x.card] = g[nk(x.name) + '|' + x.card] || []).push(x));
+            const cli = {
+                id: c.id, nm: cname(c), repetido: Object.values(g).some(l => l.length > 1 && l.includes(c)),
+                tarjetas: S.clients.filter(x => nk(x.name) === nk(c.name)).length, desdes: Creditos.delCliente(c.id).map(x => x.desde)
+            };
+            const r = prepararExistente({
+                cli, altaId: uid(), tipo, base: val('base'), pct: val('pct'), fr: ic ? val('fr') : '', cap: ic ? val('cap') : '', df: ic ? val('df') : '',
+                ruta: val('ruta'), inicio: val('inicio'), pc: val('pc'), recalculos: ic ? '' : q('rec').value, abonos: q('abonos').value
+            }, hoy, ocupadosDe(S, c.id));
+            if (r.error) return alert(r.error);
+            const m = r.resumen, nd = new Set(r.pagos.map(p => p.fecha)).size;
+            const txt = `${cname(c)} · ${TIPOS[tipo]}\nInicio ${r.alta.desde} · primera cuota ${m.primera}\n\nCapital actual: ${n(m.capital)} (inicial ${n(r.alta.base)})\nDeuda por faltante: ${n(m.deuda)}\nCuota mínima: ${n(m.cuotaMinima)}\nAtrasadas: ${m.atrasadas ? m.atrasadas + ' desde ' + m.desde : 'ninguna'}\nPróxima cuota: ${m.proxima}\n\nAbonos: ${m.abonos} · total ${n(m.total)} (efectivo ${n(m.totE)} + SINPE ${n(m.totS)})\nAplicado a interés: ${n(m.interes)} · a capital: ${n(m.capitalAbonado)}${m.desdeCapital ? ' (faltantes devueltos al capital: ' + n(m.desdeCapital) + ')' : ''}${r.avisos.length ? '\n\n⚠ ' + r.avisos.join('\n⚠ ') : ''}\n\nSe crearán pagos reales en ${nd} día(s) (caja y reporte de esos días). ¿Guardar?`;
+            if (!confirm(txt)) return;
+            try { aplicarExistente(S, r) } catch (e) { return alert(e.message) }
+            c.route = r.ruta; c.inactivo = false; raiz.classList.add('hide'); delete raiz.dataset.ai;
+            save(); routes(); clients();
+            try { render() } catch (e) { console.error(e); alert('Guardado. La pestaña Créditos mostró un error al refrescar (esperado hasta el cambio 3c): ' + e.message) }
+        }
+        cre.addEventListener('click', ev => {
+            const a = ev.target.dataset && ev.target.dataset.a; if (!a || a.slice(0, 3) !== 'ai-') return;
+            if (a === 'ai-abrir') abrir(ev.target.dataset.id);
+            if (a === 'ai-cerrar') { raiz.classList.add('hide'); delete raiz.dataset.ai }
+            if (a === 'ai-guardar') guardar()
+        });
+        cre.addEventListener('change', ev => { if (ev.target.name === 'ai-tipo') refrescarCampos() })
+    })();
 })(this);
