@@ -242,6 +242,71 @@
         if (e.code === 'Digit4') { e.preventDefault(); abrir('intcap') }
     });
 
+        // ---------- 3c-2: registrar pagos de tipos nuevos con el reparto a la vista ----------
+    // Solo cambia el registro rápido cuando el cliente tiene un crédito ABIERTO de interés y el registro es un pago.
+    // Todo lo demás (créditos normales, x, a, clientes nuevos) sigue por el commit original.
+    const commitPrev = commit;
+    const r2c = x => Math.round(x * 100) / 100;
+    // Crédito de interés abierto del cliente, sin contar el pago que ya tenga hoy (se va a reemplazar)
+    function abiertoInteres(c) {
+        try {
+            const l = Creditos.delCliente(c.id).filter(x => x.inicio <= date);
+            for (let i = l.length - 1; i >= 0; i--) {
+                const x = l[i];
+                if (!x.motor.tipo) { if (!Creditos.situacion(x, date).cerrado) return null; continue }
+                if (x.ref && x.ref.inicio <= date) continue;
+                const m = { ...x.motor, pagos: x.motor.pagos.filter(p => p.fecha !== date) }, e = I.estado(m, date);
+                if (e.cierre || (m.cierre && m.cierre.fecha < date)) continue;
+                return x
+            }
+        } catch (e) { }
+        return null
+    }
+    
+    // Reparto del pago de hoy: reemplaza el que el cliente ya tenga hoy
+    function simular(x, monto, extra) {
+        const m = { ...x.motor, pagos: x.motor.pagos.filter(p => p.fecha !== date) };
+        m.pagos.push({ fecha: date, monto, ...extra });
+        const est = I.estado(m, date);
+        return { est, pv: est.aplicados.find(a => a.i === m.pagos.length - 1) || null }
+    }
+    function detalle(nombre, monto, s) {
+        const a = s.pv, e = s.est;
+        return [
+            `${nombre} · pago ${n(monto)}`,
+            `Interés: ${n(a.interes)}${a.adelanto ? ` (incluye adelanto ${n(a.adelanto)})` : ''}`,
+            ...(a.deuda ? [`Deuda por faltante: ${n(a.deuda)}`] : []),
+            `Capital abonado: ${n(a.capital)}`,
+            ...(a.faltante ? [`Faltó interés del día: ${n(a.faltante)} → de lo abonado a capital ${n(a.desdeCapital)}, a deuda ${n(a.aDeuda)}`] : []),
+            a.cancelo ? `CANCELA el crédito${a.diferencia ? ` (diferencia ${n(a.diferencia)})` : ''}` : `Queda: capital ${n(e.capital)}${e.deuda ? ` · deuda ${n(e.deuda)}` : ''} · interés próxima cuota ${n(e.cuotaMinima)}`
+        ].join('\n')
+    }
+    commit = function () {
+        const p = parseEntry($('#in').value), c = cand[idx];
+        if (!p.k || !p.q || !c || c.nuevo || p.k !== 'p') return commitPrev();
+        const x = abiertoInteres(c); if (!x) return commitPrev();
+        const monto = r2c((p.e || 0) + (p.s || 0)), base = { c: !!p.c };
+        let s = simular(x, monto, base);
+        if (!s.pv) return alert('No se puede calcular el pago: el crédito ya está cerrado.');
+        if (s.pv.sobra > 0) return alert(`El pago supera lo que se debe en ${n(s.pv.sobra)}. Revisa el monto.`);
+        // Adelanto: solo si el asesor lo marca y solo si cambia algo
+        let adel = false;
+        const s1 = simular(x, monto, { ...base, adelanto: true });
+        if (s1.pv && (s1.pv.interes !== s.pv.interes || s1.pv.capital !== s.pv.capital)) {
+            adel = confirm(`Hay sobrante después del interés.\n\nSIN adelanto → interés ${n(s.pv.interes)} · capital ${n(s.pv.capital)}\nCON adelanto → interés ${n(s1.pv.interes)} · capital ${n(s1.pv.capital)}\n\nAceptar = ADELANTAR cuotas · Cancelar = todo el sobrante a capital`);
+            if (adel) s = s1
+        }
+        let just = '';
+        if (s.pv.faltante > 0) {
+            just = (prompt(`El pago no cubre el interés del día (faltan ${n(s.pv.faltante)}).\nEscribe la justificación (obligatoria):`) || '').trim();
+            if (!just) return alert('No se guardó: falta la justificación del faltante')
+        }
+        if (!confirm(detalle(cname(c), monto, s) + (just ? `\nJustificación: ${just}` : '') + '\n\n¿Guardar?')) return;
+        commitPrev();
+        const y = day().e.find(z => z.id === c.id);
+        if (y) { if (adel) y.adelanto = true; if (just) y.just = just; render() }
+    };
+
     // ---------- 3a-2: completar un cliente existente (pestaña Créditos) ----------
     const tabCre = document.getElementById('cre');
     if (!tabCre) return console.warn('creditos-interes.js: falta la pestaña Créditos (creditos.js debe cargarse antes)');
