@@ -99,17 +99,16 @@
             }
             if (delCliente(destino.id, propio).some(c => c.inicio > date)) return alert('Esa tarjeta tiene un crédito con fecha posterior');
             const ant = abierto(destino.id, date, propio), rc = amt(v('rc'));
-            if (ant && ant.motor.tipo) return alert('Refinanciar créditos de interés aún no está disponible (cambio 3b).');
             if (v('rc') && !rc) return alert('"Recibí" no es válido');
             if (v('en') && !amt(v('en')) && v('en') !== '0') return alert('"Entregado" no es válido');
             if (ant) {
-                const saldo = situacion(ant, date).saldo, deuda = r2(saldo - (rc ? rc.m : 0));
+                const saldo = ant.motor.tipo ? window.Interes.cancelarMonto(ant.motor, date) : situacion(ant, date).saldo, deuda = r2(saldo - (rc ? rc.m : 0));
                 if (deuda < 0) return alert(`"Recibí" supera la deuda (${n(saldo)})`);
                 const calc = r2(base.m - deuda);
                 if (calc < 0) return alert(`La base no cubre la deuda pendiente (${n(deuda)})`);
                 const puesto = amt(v('en'));
                 if (!v('en')) {
-                    if (!confirm(`Deuda pendiente: ${n(deuda)}\nEntregar: ${n(base.m)} − ${n(deuda)} = ${n(calc)} en EFECTIVO\n\n¿Guardar? (para SINPE, cancela y escribe s${n(calc)} en Entregado)`)) return;
+                    if (!confirm(`Deuda pendiente: ${n(deuda)}${ant.motor.tipo ? `\n(cancelar el crédito de interés hoy cuesta ${n(saldo)}: capital + deuda + intereses pendientes + interés de la semana en curso)` : ''}\nEntregar: ${n(base.m)} − ${n(deuda)} = ${n(calc)} en EFECTIVO\n\n¿Guardar? (para SINPE, cancela y escribe s${n(calc)} en Entregado)`)) return;
                     entregado = calc ? n(calc) : ''
                 } else if (Math.abs((puesto ? puesto.m : 0) - calc) > 0.001 && !confirm(`El cálculo da ${n(calc)} y escribiste ${n(puesto ? puesto.m : 0)}. ¿Guardar tu valor? Puedes explicar el motivo en Justificación.`)) return
             } else if (!v('en')) return alert('No hay datos del crédito anterior: escribe "Entregado" (o 0)')

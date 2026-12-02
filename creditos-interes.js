@@ -170,25 +170,25 @@
     if (!I) return console.warn('creditos-interes.js: falta cargar motor-interes.js antes');
 
     // ---------- pantalla (solo navegador de prueba) ----------
-    const el = () => $('#f-nue');
+    const el = (k = 'nue') => $('#f-' + k);
     const primero = f => f.querySelector('.grid input');
     const hayTexto = f => [...f.querySelectorAll('.grid input')].some(i => i.value.trim());
     const descartar = f => !f.classList.contains('hide') && hayTexto(f) && !confirm('Se descartará lo escrito en el formulario abierto. ¿Seguir?');
 
-    function abrir(tipo, forzar) {
-        const f = el();
+    function abrir(tipo, forzar, kind = 'nue') {
+        const f = el(kind);
         if (!forzar && !f.classList.contains('hide')) {
             if (f.dataset.tipo === tipo && !f.dataset.ed) return primero(f).focus();
             if (descartar(f)) return;
         }
-        delete f.dataset.ed; f.dataset.kind = 'nue'; f.dataset.tipo = tipo;
+        delete f.dataset.ed; f.dataset.kind = kind; f.dataset.tipo = tipo;
         const ic = tipo === 'intcap';
-        const campos = FN.filter(([x]) => !['q', 'p', 't'].includes(x) && !(x === 'df' && !ic)).flatMap(([x, l]) => x === 'i'
+        const campos = (kind === 'ref' ? FR : FN).filter(([x]) => !['q', 'p', 't'].includes(x) && !(x === 'df' && !ic)).flatMap(([x, l]) => x === 'i'
             ? [['i', ic ? 'Interés % por MES (ej. 20)' : 'Interés % por semana (ej. 10)'], ...(ic ? [['fr', 'Frecuencia: s semanal · q quincenal'], ['cap', 'Capital por cuota']] : [])]
             : [[x, l]]);
         // q, p, t (y df en solo interés) existen ocultos porque el formulario base los lee
         const ocultos = ['p', 'q', 't', ...(ic ? [] : ['df'])];
-        f.innerHTML = `<div class="hide">${ocultos.map(x => `<input data-k="${x}">`).join('')}</div><div class="grid">${campos.map(([x, l]) => `<label class="mut">${l}<input data-k="${x}" style="width:100%" autocomplete="off" ${x === 'n' ? 'list="cl"' : ''}></label>`).join('')}</div><div class="mut">${TIPOS[tipo]} · Enter = siguiente · último Enter = guarda · Esc = cancela.</div>`;
+        f.innerHTML = `<div class="hide">${ocultos.map(x => `<input data-k="${x}">`).join('')}</div><div class="grid">${campos.map(([x, l]) => `<label class="mut">${l}<input data-k="${x}" style="width:100%" autocomplete="off" ${x === 'n' ? 'list="cl"' : ''}></label>`).join('')}</div><div class="mut">${kind === 'ref' ? 'Refinanciar a ' : ''}${TIPOS[tipo]} · Enter = siguiente · último Enter = guarda · Esc = cancela.</div>`;
         f.classList.remove('hide'); primero(f).focus()
     }
 
@@ -196,7 +196,7 @@
     const formPrev = form;
     form = function (k, force) {
         const f = $('#f-' + k);
-        if (k === 'nue' && f.dataset.tipo) { if (descartar(f)) return; delete f.dataset.tipo; return formPrev(k, true) }
+        if ((k === 'nue' || k === 'ref') && f.dataset.tipo) { if (descartar(f)) return; delete f.dataset.tipo; return formPrev(k, true) }
         return formPrev(k, force)
     };
     // El cálculo automático de total/cuota es solo de los créditos normales
@@ -215,7 +215,7 @@
         const detalle = tipo === 'intcap' ? ` (${v('i')}% mensual ÷ ${r.extras.fr === 'semanal' ? 4 : 2})\nCapital pactado por cuota: ${n(r.extras.cap)}` : ` (${v('i')}% por semana)`;
         if (!confirm(`${v('n')}\n${TIPOS[tipo]}\nInterés por cuota: ${n(r.interes)}${detalle}\nPrimeras cuotas: ${r.fechas.join(', ')}\n\n¿Es correcto?`)) return;
         inp('q').value = r.compat.q; inp('t').value = r.compat.t; inp('p').value = r.compat.p;
-        const ed = f.dataset.ed, lista = day().nue, pos = ed !== undefined ? +ed : lista.length;
+        const kind = f.dataset.kind || 'nue', ed = f.dataset.ed, lista = day()[kind], pos = ed !== undefined ? +ed : lista.length;
         const antes = ed !== undefined ? lista[pos] : null; // recalculos y cambiosCap no están en el formulario: no se pueden perder al editar
         guardarPrev(f);
         if (!f.classList.contains('hide')) return; // no se guardó (hubo un aviso)
@@ -225,12 +225,12 @@
 
     const editarPrev = edit;
     edit = function (k, i) {
-        const o = k === 'nue' ? day().nue[i] : null;
+        const o = (k === 'nue' || k === 'ref') ? day()[k][i] : null;
         if (!o || !o.tipo) return editarPrev(k, i);
-        abrir(o.tipo, true);
-        const f = el(); f.dataset.ed = i;
+        abrir(o.tipo, true, k);
+        const f = el(k); f.dataset.ed = i;
         const ch = a => { if (!a) return ''; const z = es(a); return [z.e ? n(z.e) : '', z.s ? 's' + n(z.s) : ''].filter(Boolean).join(' ') };
-        Object.entries({ n: o.n, b: ch(o.b), i: o.i, fr: o.fr === 'quincenal' ? 'q' : o.fr === 'semanal' ? 's' : '', cap: o.cap || '', tel: o.tel, dir: o.dir, ub: o.ub, r1: o.r1, r2: o.r2, nota: o.nota, pc: o.pc, df: o.df })
+        Object.entries({ n: o.n, rc: ch(o.rc), en: ch(o.en), jr: o.jr, b: ch(o.b), i: o.i, fr: o.fr === 'quincenal' ? 'q' : o.fr === 'semanal' ? 's' : '', cap: o.cap || '', tel: o.tel, dir: o.dir, ub: o.ub, r1: o.r1, r2: o.r2, nota: o.nota, pc: o.pc, df: o.df })
             .forEach(([x, val]) => { const c = f.querySelector(`[data-k=${x}]`); if (c && val) { c.value = val; if (x === 'i') c.dataset.m = 1 } })
     };
 
@@ -238,10 +238,16 @@
     b1.className = b2.className = 'g'; b1.textContent = '+ Solo interés (Alt+3)'; b2.textContent = '+ Interés + capital (Alt+4)';
     b1.onclick = () => abrir('interes'); b2.onclick = () => abrir('intcap');
     $('#bnue').after(b1, b2);
+        const b3 = document.createElement('button'), b4 = document.createElement('button');
+    b3.className = b4.className = 'g'; b3.textContent = '↻ Refinanciar a solo interés (Alt+5)'; b4.textContent = '↻ Refinanciar a interés + capital (Alt+6)';
+    b3.onclick = () => abrir('interes', false, 'ref'); b4.onclick = () => abrir('intcap', false, 'ref');
+    $('#bref').after(b3, b4);
     document.addEventListener('keydown', e => {
         if (!e.altKey) return;
         if (e.code === 'Digit3') { e.preventDefault(); abrir('interes') }
         if (e.code === 'Digit4') { e.preventDefault(); abrir('intcap') }
+                if (e.code === 'Digit5') { e.preventDefault(); abrir('interes', false, 'ref') }
+        if (e.code === 'Digit6') { e.preventDefault(); abrir('intcap', false, 'ref') }
     });
 
         // ---------- 3c-2: registrar pagos de tipos nuevos con el reparto a la vista ----------
