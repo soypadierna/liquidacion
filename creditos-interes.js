@@ -2,11 +2,8 @@
 // Cambio 3a-2: completar un cliente EXISTENTE con esos tipos (botón "Interés…" en la pestaña Créditos),
 //   con sus abonos con fecha (pagos comunes en S.days[fecha].e) y los recálculos del interés.
 // Se carga DESPUÉS de creditos.js y de motor-interes.js.
-// Hasta conectar la pantalla completa (cambio 3c) está INACTIVO: solo corre en un navegador de prueba con
-//   localStorage.liq_interes = '1'
 // Los créditos normales no cambian: sus formularios y botones siguen igual.
-// ATENCIÓN (hasta el 3c-1): Creditos.delCliente pasa las altas al motor normal, que no entiende estos tipos y
-// lanza un error. La lista lo muestra por cliente; la pestaña Créditos puede fallar al dibujar. Es esperado.
+
 (function (root) {
     const enNode = typeof module !== 'undefined';
     const M = enNode ? require('./motor.js') : root.Motor;
@@ -165,8 +162,6 @@
     }
 
     if (enNode) { module.exports = { preparar, prepararExistente, aplicarExistente, parseMonto, textoResumen }; return }
-    let activo = false; try { activo = localStorage.liq_interes === '1' } catch (e) { }
-    if (!activo) return;
     if (!I) return console.warn('creditos-interes.js: falta cargar motor-interes.js antes');
 
     // ---------- pantalla (solo navegador de prueba) ----------
@@ -348,7 +343,7 @@
         if (!el.classList.contains('hide') && el.dataset.aiCli !== id && !confirm('Se descartará el formulario abierto. ¿Seguir?')) return;
         el.classList.remove('hide'); el.dataset.aiCli = id; delete el.dataset.id;
         el.innerHTML = `<h3>Completar con crédito de interés: ${esc(cname(c))}</h3>
-        <div class="mut">Capital INICIAL del crédito, su fecha de inicio real y todos sus abonos. En prueba: no usar con datos reales hasta el cambio 3c.</div>
+        <div class="mut">Capital INICIAL del crédito, su fecha de inicio real y todos sus abonos.</div>
         <div class="grid">
         <label class="mut">Tipo<select name="tipo" style="width:100%"><option value="">Elegir...</option><option value="interes">Solo interés (semanal)</option><option value="intcap">Interés + capital</option></select></label>
         <label class="mut">Ruta<input name="ruta" style="width:100%"></label>
@@ -386,7 +381,7 @@
         if (!confirm(textoResumen(cname(c), r))) return;
         aplicarExistente(S, c, cname(c), r, uid2(), v('ruta'));
         el.classList.add('hide');
-        let aviso = ''; try { routes(); clients(); render() } catch (e) { console.warn(e); aviso = '\n\nLa pestaña Créditos puede mostrar un error para este cliente hasta el cambio 3c-1: es esperado.' }
+        let aviso = ''; try { routes(); clients(); render() } catch (e) { console.warn(e); aviso = '\n\nNo se pudo refrescar la pantalla: recarga la página.' }
         alert(`Guardado: ${r.pagos.length} abono(s) nuevo(s) como pagos de sus días.${aviso}`)
     }
     tabCre.addEventListener('click', ev => {
