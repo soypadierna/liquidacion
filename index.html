@@ -198,7 +198,7 @@
                     placeholder="marta 5 · marta s3 · marta 5 s3 · marta x · marta a">
                 <div class="sug" id="sug"></div>
                 <div class="mut">5 efectivo · s3 SINPE · c cancela · x no
-                    pagó · a paga a Andrés · #1/#2 tarjeta · ↑↓
+                    pagó · a paga a Andrés · #1/#2/#3 tarjeta · ↑↓
                     elige · Enter
                     guarda (repetir cliente = reemplaza)</div>
                 <div id="chips"></div>
@@ -274,7 +274,7 @@
         const save = () => localStorage.liq = JSON.stringify(S);
         const cname = c => c.name + (c.card ? ` (#${c.card})` : '');
 
-        const splitCard = t => { t = String(t).trim().replace(/\s+/g, ' '); const m = t.match(/\s*(?:\(#([12])\)|#([12]))$/); return m ? { name: t.slice(0, m.index).trim(), card: m[1] || m[2] } : { name: t, card: '' } };
+        const splitCard = t => { t = String(t).trim().replace(/\s+/g, ' '); const m = t.match(/\s*(?:\(#([123])\)|#([123]))$/); return m ? { name: t.slice(0, m.index).trim(), card: m[1] || m[2] } : { name: t, card: '' } };
         const ckey = (name, card) => norm(name).replace(/\s+/g, ' ').trim() + '|' + (card || '');
         function getClient(text, route, extra = {}) {
             const p = splitCard(text), k = ckey(p.name, p.card);
@@ -438,7 +438,7 @@
             if (k === 'ref') { o.rc = amt(v('rc')); o.en = amt(v('en')) || { m: 0, e: 0, s: 0, c: 'e' } }
             else['tel', 'dir', 'ub', 'r1', 'r2', 'nota'].forEach(x => o[x] = v(x));
             getClient(v('n'), $('#ruta').value, k === 'nue' ? { phone: o.tel, addr: o.dir, loc: o.ub } : {}); routes(); clients();
-            f.dataset.ed ? d[k][f.dataset.ed] = o : d[k].push(o); delete f.dataset.ed;
+            if (f.dataset.ed) { const prev = d[k][f.dataset.ed]; if (prev && prev._id) o._id = prev._id; d[k][f.dataset.ed] = o } else d[k].push(o); delete f.dataset.ed;
             f.classList.add('hide'); render(); $('#in').focus()
         }
         document.addEventListener('input', e => {
@@ -491,7 +491,7 @@
         $('#addc').onclick = () => {
             let a = 0; $('#bulk').value.split('\n').forEach(l => {
                 if (!l.trim()) return; const p = l.split(/\t|;/).map(x => x.trim());
-                let name = p[0], card = ''; const m = name.match(/\s*#([12])$/); if (m) { card = m[1]; name = name.slice(0, m.index).trim() }
+                let name = p[0], card = ''; const m = name.match(/\s*#([123])$/); if (m) { card = m[1]; name = name.slice(0, m.index).trim() }
                 if (!name || S.clients.some(c => norm(c.name) === norm(name) && c.card === card && (c.route || '') === (p[1] || ''))) return;
                 S.clients.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, card, route: p[1] || '', phone: p[2] || '', addr: p[3] || '', loc: p[4] || '' }); a++
             });
