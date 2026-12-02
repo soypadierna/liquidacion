@@ -476,7 +476,7 @@
             const add = (nm, r) => (G[nm] = G[nm] || []).push(r);
             Object.keys(S.days).sort().reverse().forEach(k => {
                 const d = S.days[k];
-                d.e.forEach(x => { if (norm(x.nm).includes(f)) add(x.nm, { k, e: x.e || 0, s: x.s || 0, t: (x.k === 'p' ? [x.e ? 'efectivo ' + n(x.e) : '', x.s ? 'sinpe ' + n(x.s) : ''].filter(Boolean).join(' + ') : x.k === 'x' ? 'no pagó' : 'pagó a Andrés') + (x.c ? ' (CANCELÓ)' : '') }) });
+                                d.e.forEach(x => { if (norm(x.nm).includes(f)) { const rp = x.k === 'p' && window.Creditos ? Creditos.repartoTexto(x.id, k, x.just) : null; add(x.nm, { k, e: x.e || 0, s: x.s || 0, t: (x.k === 'p' ? [x.e ? 'efectivo ' + n(x.e) : '', x.s ? 'sinpe ' + n(x.s) : ''].filter(Boolean).join(' + ') : x.k === 'x' ? 'no pagó' : 'pagó a Andrés') + (rp ? ' · ' + rp.texto : '') + ((x.c || (rp && rp.cancelo)) ? ' (CANCELÓ)' : '') }) } });
                 d.ref.forEach(o => { if (!norm(o.n).includes(f)) return; if (o.rc) { const z = es(o.rc); add(o.n, { k, e: z.e, s: z.s, t: 'ref. recibí ' + mdl(o.rc) + ' ' + n(o.rc.m) }) } add(o.n, { k, e: 0, s: 0, t: `🔄 REFINANCIADO · base ${n(o.b.m)} · deuda ${n(+o.t)} · ${pl(o)}` }) });
                 d.nue.forEach(o => { if (norm(o.n).includes(f)) add(o.n, { k, e: 0, s: 0, t: `🆕 NUEVO CRÉDITO · base ${n(o.b.m)} (${mdl(o.b)}) · deuda ${n(+o.t)} · ${pl(o)}` }) });
             });

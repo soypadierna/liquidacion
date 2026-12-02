@@ -44,7 +44,7 @@
         let listo = false;
         if (f.ref) { const z = f.ref.rc && es(f.ref.rc); p.push('ref.' + (z ? ' ' + plata(z.e, z.s) : '')); listo = true }
         if (f.nue) { p.push('New. ' + n(f.nue.b.m)); listo = true }
-        if (x && x.k === 'p') { p.push(plata(x.e, x.s) + (x.c ? ' (Canceló)' : '')); listo = true }
+        if (x && x.k === 'p') { const rp = Creditos.reparto(f.c.id, date); p.push(plata(x.e, x.s) + ((x.c || (rp && rp.cancelo)) ? ' (Canceló)' : '')); listo = true }
         if (!listo) {
             if (f.hoyReag.length) { const r = f.hoyReag[f.hoyReag.length - 1]; p.push(`(${r.tipo} ${diaSem(r.nueva)} ${corta(r.nueva)})`); listo = true }
             else if (manual) { p.push(`(${manual})`); listo = true }

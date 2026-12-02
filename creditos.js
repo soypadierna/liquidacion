@@ -286,7 +286,50 @@
     // Sugerencias, por si el campo aún no está conectado
     if (!$('#in').oninput) $('#in').addEventListener('input', () => { idx = 0; sug() });
 
-    window.Creditos = { delCliente, situacion, conCredito, motor: MT };
+        // ---------- reparto de pagos de créditos de interés (reporte, historial Pagos, lista) ----------
+    const conTipo = () => {
+        const s = new Set(S.altas.filter(a => a.tipo).map(a => a.cli));
+        Object.values(S.days).forEach(d => (d.nue || []).forEach(o => { if (o.tipo && o.cr) s.add(o.cr.cli) }));
+        return s
+    };
+    // Cómo se repartió el pago de ese cliente en esa fecha (null si no es de un crédito de interés)
+    function reparto(id, f) {
+        try {
+            if (!conTipo().has(id)) return null;
+            const c = delCliente(id).find(x => x.motor.tipo && x.motor.pagos.some(p => p.fecha === f));
+            return c ? window.Interes.estado(c.motor, f).aplicados.find(a => a.fecha === f) || null : null
+        } catch (e) { return null }
+    }
+    function repartoTexto(id, f, just) {
+        const a = reparto(id, f); if (!a) return null;
+        const t = [`int ${n(a.interes)}`, `cap ${n(a.capital)}`];
+        if (a.adelanto) t.push(`adelanto ${n(a.adelanto)}`);
+        if (a.deuda) t.push(`deuda cobrada ${n(a.deuda)}`);
+        if (a.faltante) t.push(`faltó interés ${n(a.faltante)}${a.aDeuda ? ` (queda debiendo ${n(a.aDeuda)})` : ''} — ${just || 'sin justificar'}`);
+        return { texto: t.join(' · '), cancelo: a.cancelo }
+    }
+    window.Creditos = { delCliente, situacion, conCredito, motor: MT, reparto, repartoTexto };
+
+    // Reporte de WhatsApp: junto al nombre va el reparto, "CANCELÓ" sale solo al llegar a capital 0 y el faltante pasa a NOTAS
+    const repBase = rep;
+    rep = function () {
+        const d = day(), ids = conTipo(), guardado = [], notas = [], manual = d.notas;
+        try {
+            d.e.forEach(x => {
+                if (x.k !== 'p' || !ids.has(x.id)) return;
+                const a = reparto(x.id, date); if (!a) return;
+                guardado.push({ x, nm: x.nm, tiene: 'c' in x, c: x.c });
+                const t = [`int ${n(a.interes)}`, `cap ${n(a.capital)}`]; if (a.adelanto) t.push(`adelanto ${n(a.adelanto)}`);
+                if (a.faltante) notas.push(`${x.nm}: faltó ${n(a.faltante)} de interés${a.aDeuda ? ` (queda debiendo ${n(a.aDeuda)})` : ''} — ${x.just || 'sin justificar'}`);
+                x.nm = `${x.nm} [${t.join(' · ')}]`; if (a.cancelo) x.c = 1
+            });
+            if (notas.length) d.notas = [manual, ...notas].join('\n');
+            return repBase()
+        } finally {
+            guardado.forEach(g => { g.x.nm = g.nm; g.tiene ? g.x.c = g.c : delete g.x.c });
+            d.notas = manual
+        }
+    };
 
     const renderOriginal = render;
     render = function () { S.altas = S.altas || []; renderOriginal(); panel() };
