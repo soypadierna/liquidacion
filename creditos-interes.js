@@ -216,9 +216,11 @@
         if (!confirm(`${v('n')}\n${TIPOS[tipo]}\nInterés por cuota: ${n(r.interes)}${detalle}\nPrimeras cuotas: ${r.fechas.join(', ')}\n\n¿Es correcto?`)) return;
         inp('q').value = r.compat.q; inp('t').value = r.compat.t; inp('p').value = r.compat.p;
         const ed = f.dataset.ed, lista = day().nue, pos = ed !== undefined ? +ed : lista.length;
+        const antes = ed !== undefined ? lista[pos] : null; // recalculos y cambiosCap no están en el formulario: no se pueden perder al editar
         guardarPrev(f);
         if (!f.classList.contains('hide')) return; // no se guardó (hubo un aviso)
-        Object.assign(lista[pos], r.extras)
+        Object.assign(lista[pos], r.extras);
+        if (antes) ['recalculos', 'cambiosCap'].forEach(k => { if (antes[k]) lista[pos][k] = antes[k] })
     };
 
     const editarPrev = edit;
@@ -262,7 +264,7 @@
         } catch (e) { }
         return null
     }
-    
+
     // Reparto del pago de hoy: reemplaza el que el cliente ya tenga hoy
     function simular(x, monto, extra) {
         const m = { ...x.motor, pagos: x.motor.pagos.filter(p => p.fecha !== date) };

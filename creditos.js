@@ -27,7 +27,7 @@
             l.push({
                 id: o.cr.id, tipo: t, inicio: k, desde: t === 'ref' ? sumar(k, 1) : k, form: o,
                 datos: o.tipo
-                    ? { tipo: o.tipo, frecuencia, modo, diasFijos: fijos, base: o.b.m, pct: num(o.pct), capCuota: num(o.cap) || 0, recalculos: [], primera: o.pc || Motor.primeraCuota(k, frecuencia, modo, fijos) }
+                    ? { tipo: o.tipo, frecuencia, modo, diasFijos: fijos, base: o.b.m, pct: num(o.pct), capCuota: num(o.cap) || 0, recalculos: o.recalculos || [], cambiosCap: o.cambiosCap || [], primera: o.pc || Motor.primeraCuota(k, frecuencia, modo, fijos) }
                     : { frecuencia, modo, diasFijos: fijos, cuota: num(o.q), saldoInicial: num(o.t), num: o.nq, primera: o.pc || Motor.primeraCuota(k, frecuencia, modo, fijos) }
             })
         })));
@@ -206,7 +206,7 @@
                     if (s.cerrado) return `<div class="mut">• ${x.inicio} · ${s.cerrado} · deuda inicial ${n(x.motor.tipo ? x.datos.base : x.datos.saldoInicial)}${x.form && x.form.jr ? ' · ' + esc(x.form.jr) : ''}${quitar}</div>`;
                                         if (x.motor.tipo) {
                         const q2 = s.e.cuotas.slice().sort((a, b) => a.fecha.localeCompare(b.fecha)), at2 = q2.filter(z => z.fecha < date && !z.cerrada), px2 = q2.find(z => z.fecha >= date && !z.cerrada);
-                        return `<div>✅ ${x.motor.tipo === 'interes' ? 'solo interés' : 'interés + capital'} ${x.motor.frecuencia} · capital ${n(s.e.capital)}${s.e.deuda ? ` · deuda ${n(s.e.deuda)}` : ''} · interés ${n(s.e.cuotaMinima)}${at2.length ? ` · <b>atrasadas ${at2.length} desde ${at2[0].fecha}</b>` : ''} · próxima ${px2 ? px2.fecha : '—'}${quitar}</div>`
+                        return `<div>✅ ${x.motor.tipo === 'interes' ? 'solo interés' : 'interés + capital'} ${x.motor.frecuencia} · capital ${n(s.e.capital)}${s.e.deuda ? ` · deuda ${n(s.e.deuda)}` : ''} · interés ${n(s.e.cuotaMinima)}${at2.length ? ` · <b>atrasadas ${at2.length} desde ${at2[0].fecha}</b>` : ''} · próxima ${px2 ? px2.fecha : '—'}${x.motor.tipo === 'interes' ? ` <button class="g" data-a="ri-pct" data-id="${x.id}">Recalcular interés</button>` : ` <button class="g" data-a="ri-cap" data-id="${x.id}">Capital pactado…</button>`}${quitar}</div>`
                     }
                     const qs = s.e.cuotas, atr = qs.filter(z => z.fecha < date && !z.pagado), prox = qs.find(z => z.fecha >= date && z.pagado < z.monto);
                     const resto = qs.filter(z => z.fecha <= date && z.pagado).reduce((a, z) => a + z.monto - z.pagado, 0) / 100;
@@ -249,12 +249,47 @@
         S.altas.push(a); c.route = v('ruta'); c.inactivo = false; el.classList.add('hide'); routes(); clients(); render()
     }
 
+        // ---------- 3c-4: recalcular interés y cambiar capital pactado (créditos de interés abiertos) ----------
+    // Los datos van en la alta (existente) o en el registro Nuevo de su día; así se sincronizan y respaldan como siempre.
+    function registroInteres(id) {
+        const a = S.altas.find(x => x.id === id); if (a) return a;
+        for (const d of Object.values(S.days)) { const o = (d.nue || []).find(x => x.tipo && x.cr && x.cr.id === id); if (o) return o }
+        return null
+    }
+    function datosInteres(id) {
+        const r = registroInteres(id); if (!r) return {};
+        const cli = r.cli || r.cr.cli, x = delCliente(cli).find(z => z.id === id);
+        return { r, x, c: S.clients.find(z => z.id === cli) }
+    }
+    function recalcular(id) {
+        const { r, x, c } = datosInteres(id);
+        if (!x || x.motor.tipo !== 'interes') return alert('No se encontró el crédito de solo interés');
+        if (date < x.inicio) return alert('La fecha de trabajo es anterior al inicio del crédito');
+        if ((r.recalculos || []).some(z => z.fecha === date)) return alert('Ya se recalculó el interés en esta fecha');
+        const m = { ...x.motor, recalculos: [...(x.motor.recalculos || []), { fecha: date }] }, antes = window.Interes.estado(x.motor, date), des = window.Interes.estado(m, date);
+        const nuevo = Math.round(des.capital * 100 * Number(m.pct) / 100) / 100;
+        if (!confirm(`${cname(c)}\nCapital actual: ${n(des.capital)}\nInterés por cuota: ${n(antes.cuotaMinima)} → ${n(nuevo)} (${m.pct}% del capital)\nRige desde la siguiente cuota sin abono (después del ${date}).\n\n¿Recalcular?`)) return;
+        r.recalculos = [...(r.recalculos || []), { fecha: date }]; render()
+    }
+    function capitalPactado(id) {
+        const { r, x } = datosInteres(id);
+        if (!x || x.motor.tipo !== 'intcap') return alert('No se encontró el crédito de interés + capital');
+        if (date < x.inicio) return alert('La fecha de trabajo es anterior al inicio del crédito');
+        const actual = window.Interes.pactado(x.motor, date), t = prompt(`Capital pactado por cuota (ahora ${n(actual)}), desde el ${date}:`, n(actual));
+        if (t === null) return;
+        const val = num(t); if (!(val >= 0)) return alert('Valor no válido');
+        if (val === actual) return;
+        r.cambiosCap = [...(r.cambiosCap || []).filter(z => z.fecha !== date), { fecha: date, valor: val }]; render()
+    }
+
     tab.addEventListener('click', ev => {
         const a = ev.target.dataset.a, id = ev.target.dataset.id, c = S.clients.find(x => x.id === id);
         if (a === 'unir') unir();
         if (a === 'alta') formAlta(c);
         if (a === 'cerrar') $('#cralta').classList.add('hide');
         if (a === 'guardar') guardarAlta();
+        if (a === 'ri-pct') recalcular(id);
+        if (a === 'ri-cap') capitalPactado(id);
         if (a === 'sin' && confirm(`¿${cname(c)} no tiene ningún crédito activo?`)) { c.inactivo = true; render() }
         if (a === 'quitar' && confirm('¿Borrar los datos de este crédito? Los pagos registrados no se borran.')) { S.altas = S.altas.filter(x => x.id !== id); render() }
         if (a === 'ren') {
