@@ -252,7 +252,7 @@
     // Los datos van en la alta (existente) o en el registro Nuevo de su día; así se sincronizan y respaldan como siempre.
     function registroInteres(id) {
         const a = S.altas.find(x => x.id === id); if (a) return a;
-        for (const d of Object.values(S.days)) { const o = (d.nue || []).find(x => x.tipo && x.cr && x.cr.id === id); if (o) return o }
+    for (const d of Object.values(S.days)) { const o = [...(d.nue || []), ...(d.ref || [])].find(x => x.tipo && x.cr && x.cr.id === id); if (o) return o }
         return null
     }
     function datosInteres(id) {

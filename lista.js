@@ -223,6 +223,7 @@
         if (date !== antes) { S.reagendas.forEach(r => { if (r.fecha === antes) r.fecha = date }); render() }
     };
 
+    window.Lista = { filas, texto };
     const renderOriginal = render;
     render = function () { S.reagendas = S.reagendas || []; S.zonas = S.zonas || {}; renderOriginal(); pintar() };
     render()
