@@ -312,4 +312,5 @@
         try { r = manejar() } catch (e) { console.warn('ficha.js:', e); if (guardado) return }
         if (!r) return commitPrev();
     };
+    root.Ficha = { datos, planPago, accion, firmaDe, registrarPago, previsualizar, estadoInicial, html, htmlControles, htmlRef, deps, hoyReal };
 })(this);

@@ -5,7 +5,7 @@ Formato: **Decisión** · Motivo · Descartado · Consecuencias · Afecta. Donde
 1. **HTML/JS sin framework, módulos que envuelven globales** · App ya existente y publicada; presupuesto cero; el usuario pega archivos. Descartado: no consta. · El orden de carga importa; `creditos.js` tiene funciones privadas. · Todos los `.js`.
 2. **Saldos y atrasos nunca se guardan, se calculan del historial** · Que la agenda no pueda desincronizarse ("no se puede equivocar"). · Guardar saldos. · Todo cambio de pago recalcula; hay costo de rendimiento. · `motor*.js`, `lista.js`.
 3. **Un pago por cliente y día en `S.days[f].e`** · Modelo existente. · — · La carga histórica es todo o nada y bloquea días ocupados; no sobrescribir. · `creditos-interes.js`, `nube.js`.
-4. **Tipos nuevos en `S.altas` con `tipo`; sin `cuota`/`saldoInicial`** · Evitar atrasos falsos silenciosos en el motor normal. · Campos de compatibilidad (descartado explícitamente). · Error visible hasta 3c-1 en vez de dato falso. · `altas`, `Creditos.delCliente`.
+4. **Tipos nuevos en `S.altas` con `tipo`; sin `cuota`/`saldoInicial`** · Evitar atrasos falsos silenciosos en el motor normal. · Campos de compatibilidad (descartado explícitamente). · Error visible en vez de dato falso (hasta 3c-1; resuelto con la decisión 22). · `altas`, `Creditos.delCliente`.
 5. **Orden de pago en tipos nuevos: interés vigente → deuda/atrasadas (antigua primero) → adelanto (solo si se marca) → capital** · Confirmado por el usuario en varias rondas. · Adelantar automáticamente el sobrante. · Atrasada parcial sigue atrasada y no es reagendable. · `motor-interes.js`.
 6. **Faltante de interés** · Si la cuota vence ese día: se resta de lo abonado a capital con justificación; si no hay capital abonado, queda `deuda`. · — · Exige `just`; "sin justificar" se avisa. · motor, formularios.
 7. **Capital 0 y deuda 0 = cancelo automático** · El usuario quitó la `c` para estos tipos. · — · `c` sigue permitido (cierre con diferencia). · motor, reporte.
@@ -14,8 +14,8 @@ Formato: **Decisión** · Motivo · Descartado · Consecuencias · Afecta. Donde
 10. **Máximo 3 créditos por cliente, los nuevos cuentan** · Regla del usuario. · — · `creditos-interes.js` lo valida aparte (la función de `creditos.js` es privada). · `Creditos`.
 11. **Abonos históricos = pagos comunes (afectan caja y reporte)** · Decisión del usuario; sin comparación "con y sin". · Mostrar comparación (descartado). · Los abonos del 19/11 en adelante ya existen: se fusionan en la vista previa sin duplicar. · `prepararExistente`.
 12. **Cargar abonos en bloque `fecha ; monto ; adelanto ; justificación`, todo o nada** · Hay clientes con 100+ días. · Sobrescribir días / cargar parcial. · Un error rechaza todo con "Línea N". · `creditos-interes.js`.
-13. **Tipos nuevos detrás del flag `liq_interes='1'`** · Datos reales en uso. · Publicar activo. · Se quita al activar (3c). · `creditos-interes.js`.
-14. **UI nueva inyectada con MutationObserver y `data-a` propios; reutiliza `#cralta`** · Funciones de `creditos.js` son privadas; `editando()` debe pausar la nube. · Editar `creditos.js` (aún). · Frágil si `creditos.js` cambia su HTML. · `creditos-interes.js`.
+13. **REEMPLAZADA por 34.** Tipos nuevos detrás del flag `liq_interes='1'` · Datos reales en uso. · Publicar activo. · Se quitó al activar. · `creditos-interes.js`.
+14. **UI nueva inyectada con MutationObserver y `data-a` propios; reutiliza `#cralta`** · Funciones de `creditos.js` son privadas; `editando()` debe pausar la nube. · Editar `creditos.js` (aún; desde 3c se edita lo mínimo). · Frágil si `creditos.js` cambia su HTML. · `creditos-interes.js`.
 15. **Sincronización por registros (`aplanar`/`aplicar`), RPC `guardar` atómica con versión, RLS** · Detectar cambios y evitar pérdidas. · — (no consta). · Dato nuevo fuera de `aplanar` no se sincroniza ni respalda. · `nube.js`, `supabase.sql`, repo de respaldo.
 16. **Respaldo diario con GitHub Actions a repo privado; copia de `nube.js` allí** · Costo cero; repo de la app es público. · — · Desincronizar la copia hace fallar el workflow (a propósito). · `respaldar.js`.
 17. **Service worker caché primero; `VERSION` nueva en cada publicación; rollback con versión nueva** · Funcionar sin señal. · — · Olvidar subir `VERSION` deja usuarios con código viejo; revertir a la versión vieja no refresca cachés. · `sw.js`.
@@ -23,14 +23,16 @@ Formato: **Decisión** · Motivo · Descartado · Consecuencias · Afecta. Donde
 19. **Base en 0 en días nuevos** · Decidido por el usuario (empezar en 0). · Arrastrar `prevCaja()`. · Cambio en `day()`; estado de publicación no verificado. · `index.html`.
 20. **Resultados de la lista no van al reporte de WhatsApp** · Solo historial y justificaciones. · — · — · `lista.js`, `rep`.
 21. **El orquestador implementa y prueba él mismo** (usuario: "si te paso el código es como si tú lo hicieras") · Ahorro de contexto y tokens. · Delegar a otro agente. · Entregar archivos completos + pruebas. · Proceso.
-22. **Despacho por `Creditos.motor(m)` (Interes si `m.tipo`, si no Motor), sin parchear `Motor` global.**
-
-    - Evita tocar `motor.js` y mantiene los motores independientes.
-    - Se descarta el shim sobre `Motor.estado/agenda/reagendar`, porque las cuotas de cada motor tienen formas distintas.
-    - Todo consumidor nuevo debe utilizar `Creditos.motor`.
-    - Archivos afectados: `creditos.js`, `lista.js`.
-
-23. **Refinanciar sobre un crédito de tipo nuevo bloqueado hasta 3b.**
-
-    - La deuda correcta es capital + intereses vencidos, no solamente el saldo.
-    - Ubicación: `saveForm`, rama `ref`.
+22. **Despacho por `Creditos.motor(m)` (Interes si `m.tipo`, si no Motor), sin parchear `Motor` global** · Evita tocar `motor.js` y mantiene los motores independientes. · Shim sobre `Motor.estado/agenda/reagendar` (las cuotas de cada motor tienen formas distintas). · Todo consumidor nuevo debe usar `Creditos.motor`. · `creditos.js`, `lista.js`.
+23. **REEMPLAZADA por 31 y 32.** Refinanciar sobre un crédito de tipo nuevo bloqueado con aviso hasta 3b · La deuda correcta no era solo el saldo. · — · — · `creditos.js`.
+24. **Registro de pagos de tipos nuevos por diálogos (`confirm`/`prompt`) en el registro rápido, sin campos nuevos en el HTML** · Evita tocar `index.html` y mantiene el flujo `Cliente monto`. · Campos por fila (pendiente P1). · Un pago nuevo reemplaza el del día y se vuelven a preguntar adelanto y justificación. · `creditos-interes.js` (`commit`).
+25. **El adelanto solo se pregunta si cambia el reparto; la justificación se exige solo con faltante del día** · Decisiones 5 y 6. · — · — · `commit`.
+26. **El reparto de un pago de tipos nuevos se calcula del historial al mostrar (`Creditos.reparto`), no se guarda** · Decisión 2. · Guardar interés/capital en el pago. · Costo de cálculo en cada reporte; lo mitiga `conTipo()`. · `creditos.js`, `lista.js`, `index.html` (`pagos`).
+27. **"CANCELÓ" se deduce de `a.cancelo`; la `c` manual sigue funcionando** · Decisión 7. · — · Un pago puede mostrarse cancelado sin marca `c`. · reporte, lista, historial.
+28. **El faltante de interés y su justificación van a NOTAS del reporte, no a la línea del pago** · Que el dueño las lea sin recargar la línea del cliente. · — · **Pendiente de confirmar con el usuario.** · `rep` en `creditos.js`.
+29. **Recalcular interés y capital pactado se guardan en el registro del crédito (`alta` o `nue`), con la fecha de trabajo como fecha de vigencia** · Decisión 8. · Un historial aparte. · Deshacer un cambio requiere borrarlo a mano; no hay botón. · `creditos.js`.
+30. **Editar un Nuevo/Refinanciado de tipo nuevo conserva `recalculos` y `cambiosCap`** · No están en el formulario. · — · — · `creditos-interes.js`.
+31. **Deuda al refinanciar un crédito de interés = `Interes.cancelarMonto` (capital + deuda + intereses pendientes + interés de la semana en curso), menos "Recibí"** · Es lo que el motor ya define como cancelar hoy; refinanciar es cancelar y volver a prestar. Delegado por el usuario. · Perdonar automáticamente el interés de la semana en curso. · Para perdonar, el asesor escribe otro "Entregado" con justificación. · `creditos.js`.
+32. **El crédito nuevo de un refinanciado puede ser de cualquier tipo; los formularios de tipos nuevos sirven también para Refinanciado (`abrir(tipo, forzar, kind)`)** · Decisión del usuario. · — · Atajos Alt+5 y Alt+6. · `creditos-interes.js`.
+33. **Un cliente que canceló y vuelve usa Nuevo en su misma tarjeta, no Refinanciado** · Confirmado en código y con pruebas; dato aportado por el usuario. · — · — · `creditos.js`.
+34. **Activación: se quita el flag `liq_interes` (liq-v11, preparada)** · Los tipos nuevos ya cubren agenda, lista, reporte, Créditos, recálculo y refinanciado. · Mantener el flag. · Visible para todos los dispositivos: deben tener liq-v10 o posterior. · `creditos-interes.js`, `sw.js`.

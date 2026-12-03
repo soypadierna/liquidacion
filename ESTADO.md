@@ -1,167 +1,64 @@
-# Liquidación — ESTADO (30/11/2026)
+# Liquidación — ESTADO (02/12/2026)
 
-> Este documento registra el avance del proyecto. Para arquitectura y reglas de negocio, consultar `CONTEXTO.md`. Para decisiones técnicas y funcionales, consultar `DECISIONES.md`.
-
-## Último commit y publicación
-
-- **Último commit / rama:** no verificable (no tengo acceso al repositorio).
-- **Publicado:** liq-v4, según el usuario. El usuario reportó que no falló nada; el flag permaneció apagado.
-- **Preparado, sin publicar:** liq-v5, correspondiente al cambio 3a-2.
-- **Base de comparación:** los archivos disponibles son un snapshot anterior (`sw.js` = `liq-v2`, `index.html` sin `motor-interes.js`, con `base: String(prevCaja()...)`). Los cambios publicados posteriormente se conocen únicamente por lo informado por el usuario.
+- **Último commit / rama:** no verificable (no tengo acceso al repo). Reportado por el usuario: probó hasta **liq-v10** (cambio 3b) en navegador ("ya probé"; sin detalle). Preparado y **sin publicar** (sin confirmación): **liq-v11** (activación: quitar el flag `liq_interes`). Que liq-v6…v9 (3c-1…3c-4) estén publicadas: **[no verificado]**; el usuario siguió avanzando tras cada entrega.
+- **Base de comparación:** los archivos subidos el 02/12 eran un snapshot en liq-v5 (`creditos.js` y `lista.js` sin los cambios 3c/3b). Todo lo posterior lo conozco solo por los parches entregados y aplicados a mano por el usuario.
 
 ## Estado general
+App en uso real. Los tipos de crédito nuevos (solo interés, interés + capital) están completos en código: crear (Nuevo, Refinanciado, completar existente), pagar con reparto interés/capital, agenda, lista, reporte, pestaña Créditos, recalcular, capital pactado y refinanciar. Falta publicar la activación (liq-v11) y verificar en pantallas reales (iPhone, sin señal).
 
-La aplicación está en uso real con créditos de cuotas fijas funcionando.
+## Terminado
+- Respaldo diario a repo privado: workflow en verde (reportado por el usuario).
+- Restauración en perfil limpio: reportada OK (sin detalles).
+- `motor.js`: 14 pruebas Node. `motor-interes.js`: 23 pruebas Node.
+- Formularios de tipos nuevos: 11 (3a) + 18 (3a-2, con round-trip `aplanar`/`aplicar`) pruebas Node.
+- 3c-1 (liq-v6): Créditos, agenda y lista usan `Interes` para créditos con `tipo` (`Creditos.motor(m)`).
+- 3c-2 (liq-v7): pagos de tipos nuevos desde el registro rápido con diálogos: reparto a la vista, adelanto opcional, justificación obligatoria con faltante.
+- 3c-3 (liq-v8): reporte WhatsApp con `[int X · cap Y]`, "CANCELÓ" automático, faltante y justificación en NOTAS; historial Pagos y lista con reparto.
+- 3c-4 (liq-v9): "Recalcular interés" (solo interés) y "Capital pactado…" (interés + capital) en la pestaña Créditos; editar un Nuevo no pierde `recalculos`/`cambiosCap`.
+- 3b (liq-v10): refinanciar con tipos nuevos (formularios Alt+5/Alt+6); deuda = `Interes.cancelarMonto`; cliente que canceló y vuelve usa Nuevo en su misma tarjeta.
 
-Los tipos nuevos (`interes` e `intcap`) cuentan con motor de cálculo probado y formularios para crear créditos y completar clientes existentes.
-
-La interfaz de los tipos nuevos está detrás de un flag. Ya se muestran en agenda, lista y pestaña Créditos, pero todavía falta completar y verificar su integración funcional.
-
-**Los tipos nuevos no deben utilizarse con datos reales hasta completar las tareas P0, realizar las pruebas necesarias y autorizar su activación.**
-
-## Terminado (verificado)
-
-- Motor `motor.js`: 14 pruebas Node pasan.
-- Motor `motor-interes.js`: 23 pruebas Node pasan.
-- Respaldo diario al repositorio privado: workflow en verde, reportado por el usuario.
-- Restauración en perfil limpio: reportada como correcta por el usuario, sin detalles adicionales.
-
-## Implementado, probado solo en Node (no en pantalla)
-
-- **3a — `creditos-interes.js`:** formulario "Nuevo" para tipos nuevos. 11 pruebas pasan. Publicado en liq-v4 según el usuario. El usuario reportó que no falló nada; el flag estaba apagado.
-- **3a-2 — `creditos-interes.js`:** completar cliente existente, abonos en bloque, recálculos y adelanto. 18 pruebas pasan, incluyendo round-trip `aplanar`/`aplicar`. La interfaz no se ha probado en navegador porque faltaban los archivos actuales `index.html` y `creditos.js`. Código entregado, sin publicar.
+## Verificado solo con pruebas del agente (Node, DOM simulado; scripts no conservados)
+40 pruebas: 3c-1 (9), 3c-2 (10), 3c-3 (6), 3c-4 (8), 3b (7). Cubren lógica y flujos con datos inventados; **no cubren pantallas reales**, ni el formulario al editar un refinanciado de tipo nuevo, ni los botones y atajos Alt+5/6.
 
 ## Implementado, no verificado
-
-- **Cambio 1:** base en 0 en días nuevos, mediante `day()` en `index.html`. El usuario iba a publicarlo con liq-v3; no se ha comprobado en el código actual.
-- Inclusión de `motor-interes.js` y `creditos-interes.js` en `index.html` y en `ARCHIVOS` de `sw.js` del repositorio real.
-- Desactivar el registro público en Supabase: pendiente del usuario.
-- Integración funcional completa de los tipos nuevos en agenda, lista y pestaña Créditos: requiere verificar que los consumidores utilicen correctamente `Creditos.motor(m)`.
+- Cambio 1 (base en 0 en días nuevos, `day()` en `index.html`): el `index.html` entregado el 02/12 ya trae `base: ''` en `day()`; si está publicado: **[no verificado]**.
+- Publicación real de v6…v11 y que `sw.js` del repo coincida con `ARCHIVOS` actual.
+- Desactivar registro público en Supabase (pendiente del usuario).
 
 ## Errores conocidos
-
-1. Tarjeta #3 no reconocida por `splitCard` en `index.html`. Preguntar antes de corregir.
-2. "Borrar datos" no elimina pagos cargados.
-3. Posible doble conteo en el día de un refinanciado.
+1. Tarjeta #3 no reconocida por `splitCard` (`index.html`, regex `[12]`). Preguntar antes de corregir.
+2. "Borrar datos" (alta existente) no borra los pagos cargados.
+3. Doble conteo posible en el día de un refinanciado ("Recibí" y registro rápido).
+4. Editar un Nuevo/Refinanciado pierde su `_id` (la nube lo ve como borrar + crear).
+5. Al editar un pago de tipo nuevo desde el registro rápido se vuelven a preguntar adelanto y justificación.
+6. `Entregado` no se recalcula si se corrige un pago anterior.
 
 ## Pendientes por prioridad
-
-### P0 — Antes de utilizar tipos nuevos con datos reales
-
-1. **Publicar liq-v5 (3a-2).**
-   - Realizar respaldo previo.
-   - Publicar los cambios.
-   - Probar en un perfil limpio, sin nube y con el flag activo.
-   - Verificar creación y edición de créditos de tipos nuevos.
-
-2. **3c-1 — Integración con Créditos, agenda y lista.**
-   - Los consumidores deben utilizar `Creditos.motor(m)` para seleccionar `Interes` o `Motor`.
-   - No modificar ni parchear el objeto global `Motor`.
-   - Revisar `Creditos.delCliente` para conservar correctamente `adelanto` y `just`.
-   - Verificar el comportamiento de créditos nuevos en Créditos, agenda y lista.
-   - Resolver el error conocido relacionado con el uso del motor normal para créditos nuevos.
-
-3. **3c-2 — Registro de pagos de tipos nuevos.**
-   - Registrar pagos desde lista y registro rápido.
-   - Mostrar el reparto entre interés y capital antes de guardar.
-   - Exigir justificación cuando exista faltante de interés.
-   - Incorporar casilla de adelanto.
-   - Verificar persistencia y sincronización.
-
-4. **3c-3 — Reportes e historial de pagos.**
-   - Mostrar interés y capital cobrados en el reporte.
-   - Incorporar historial de Pagos.
-   - Mostrar "Canceló" automáticamente cuando el capital llegue a 0.
-
-5. **3c-4 — Operaciones posteriores.**
-   - Recalcular interés.
-   - Cambiar capital pactado.
-   - Gestionar reagendas.
-
-6. **3b — Refinanciación de tipos nuevos.**
-   - Estado: bloqueado por `alert`; requiere resolver ese bloqueo antes de implementarlo.
-   - Permitir disminución del crédito cuando corresponda, registrando el dinero recibido mediante "Recibí".
-   - La deuda debe calcularse como capital pendiente + intereses vencidos.
-   - No implementar hasta resolver y verificar el flujo.
-
-7. **Activación de tipos nuevos.**
-   - Quitar el flag únicamente después de completar las tareas P0 y sus verificaciones.
-   - No activar para uso real antes de comprobar los flujos financieros.
-
-### P1 — Mejoras funcionales
-
-8. Registrar pagos desde la lista del día mediante un campo por fila (`5`, `s3`, `x`, `a`, `c`).
-9. Incorporar resultados de la lista en el historial Pagos.
-10. Tarjeta #3: consultar primero con el usuario antes de corregir.
-
-### P2 — Mejoras posteriores
-
-11. Elegir qué cuota cubre un pago mediante `pago.orden` y permitir cambiar manualmente la fecha de una cuota.
-12. Crear diálogo de Exportar parcial. Definir primero qué sucede al importar.
-13. Incorporar etiqueta "paz y salvo".
-14. Probar en iPhone y sin conexión.
-15. Rediseño visual (prompt preparado).
-16. Multas: consultar y definir las reglas con el usuario antes de implementar.
+**P0**
+1. Publicar liq-v11 (activación) con respaldo previo y con todos los dispositivos en liq-v10 o posterior.
+2. Pruebas reales en iPhone y sin señal de lo nuevo (pagos con diálogos, Alt+5/6 no aplica en iPhone: usar botones).
+**P1**
+3. Registrar desde la lista del día (campo por fila `5`, `s3`, `x`, `a`, `c`); definir cómo se comporta con adelanto y justificación de tipos nuevos.
+4. Resultados de la lista en historial Pagos.
+5. Tarjeta #3 (consultar primero).
+6. Confirmar con el usuario la decisión 28 (faltante y justificación en NOTAS del reporte).
+**P2**
+7. Elegir qué cuota cubre un pago (`pago.orden`); cambiar fecha de cuota a mano (`fechas`).
+8. Diálogo de Exportar parcial (definir antes qué pasa al importar).
+9. Etiqueta "paz y salvo".
+10. Rediseño de experiencia (prompt entregado el 02/12; ver anexo de CONTEXTO).
+11. Multas (preguntar reglas).
+12. Rendimiento (`pendientes()` cada 3 s, `save()` por tecla, `reparto()`/`delCliente` en cada render).
+13. Desactivar registro público en Supabase.
 
 ## Cambios recientes
-
-- `motor-interes.js` v2 con el orden de pago confirmado por el usuario.
-- 3a: formulario Nuevo para tipos nuevos.
-- 3a-2: completar clientes existentes, abonos en bloque, recálculos y adelanto.
-- `CONTEXTO.md` actualizado con arquitectura, motores, reglas y limitaciones.
-- Decisión técnica: utilizar `Creditos.motor(m)` para seleccionar el motor correspondiente, sin modificar el objeto global `Motor`.
+3c-1, 3c-2, 3c-3, 3c-4, 3b (liq-v6…v10) y activación preparada (liq-v11). Documentación actualizada el 02/12.
 
 ## En desarrollo ahora
-
-- 3a-2 está terminado en código y probado en Node.
-- Falta que el usuario publique liq-v5 y pruebe la interfaz en navegador.
-- Siguiente tarea: 3c-1, verificando primero la integración actual y respetando la decisión de utilizar `Creditos.motor(m)`.
+Nada abierto. Preparado: liq-v11 (activación), esperando respaldo y confirmación del usuario.
 
 ## Próximo paso recomendado
+Publicar liq-v11 y luego P1 #3 (registrar desde la lista). Archivos necesarios: `lista.js`, `creditos.js`, `creditos-interes.js`, `index.html` (registro rápido y `<script>`), `sw.js`.
 
-1. Realizar respaldo completo.
-2. Publicar liq-v5.
-3. Probar 3a-2 con un cliente inventado en perfil limpio, sin nube y con el flag activo.
-4. Revisar los archivos actuales para comenzar 3c-1.
-
-### Archivos necesarios para 3c-1
-
-- `creditos.js`
-- `lista.js`
-- `motor.js`
-- `motor-interes.js`
-- `creditos-interes.js`
-- `index.html` (scripts y funciones que llaman a `Motor`)
-- `sw.js`
-- `nube.js`
-
-## Pruebas ejecutadas
-
-### Automáticas (Node)
-
-| Componente | Pruebas | Resultado |
-|---|---:|---|
-| `motor.js` | 14 | Pasan |
-| `motor-interes.js` | 23 | Pasan |
-| `creditos-interes.js` 3a | 11 | Pasan |
-| `creditos-interes.js` 3a-2 | 18 | Pasan |
-| **Total** | **66** | **Pasan** |
-
-Las pruebas de formularios utilizan DOM simulado. Las 18 pruebas de 3a-2 incluyen round-trip `aplanar`/`aplicar`.
-
-### Manuales
-
-- Workflow de respaldo: reportado en verde por el usuario.
-- Restauración en perfil limpio: reportada como correcta por el usuario.
-- Publicación liq-v4: el usuario reportó que no falló nada, con el flag apagado.
-
-### Pendientes de verificación
-
-- Pruebas de interfaz en navegador para 3a y 3a-2.
-- Publicación y prueba de liq-v5.
-- Integración funcional de tipos nuevos en Créditos, agenda y lista.
-- Registro real de pagos de tipos nuevos.
-- Reportes e historial de Pagos.
-- Pruebas en iPhone y sin conexión.
-
-**Importante:** las 66 pruebas Node no demuestran que toda la aplicación funcione correctamente en navegador ni autorizan el uso de tipos nuevos con datos reales.
+## Pruebas reales ejecutadas
+Automáticas (Node, reportadas hoy): 14 + 23 + 11 + 18 de los módulos y formularios; más 40 del agente con DOM simulado (ver arriba). Manuales del usuario: workflow de respaldo, restauración, liq-v4 sin fallos, "salieron bien" para 3c-1, "ya probé" para 3b. Navegador automatizado de los cambios actuales: ninguna.

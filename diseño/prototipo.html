@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Liquidación — prototipo</title>
+<link rel="stylesheet" href="liq-estilos.css">
+</head>
+<body>
+<!-- Doble clic para abrir. iPhone: abre en el teléfono, o en PC con ?vista=iphone al final de la dirección. PC: ancho ≥ 1000 px. -->
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand"><b>Liquidación</b><span id="fecha"></span></div>
+    <input id="cmd" class="cmd" placeholder="Cliente monto — ej. marta 6000 (Alt+L)" autocomplete="off" autocapitalize="off">
+    <div id="sug" class="sug"></div>
+    <button class="ico" data-a="demo" aria-label="Estados de demostración">⋯</button>
+  </header>
+  <div id="banner"></div>
+  <main id="main"></main>
+  <nav class="tabs">
+    <button data-a="tab" data-t="hoy"><b>☰</b>Hoy</button>
+    <button data-a="tab" data-t="cli"><b>👤</b>Clientes</button>
+    <button data-a="tab" data-t="dia"><b>📋</b>Día</button>
+  </nav>
+</div>
+<div id="ov" class="ov hide"><div id="sheet" class="sheet"></div></div>
+<div id="toast" class="toast hide"></div>
+<script src="liq-datos.js"></script>
+<script src="liq-app.js"></script>
+</body>
+</html>
