@@ -69,7 +69,7 @@
     function pintar(forzar) {
         clearTimeout(tAv); tAv = null;
         try {
-            if (!forzar && $('#liq').classList.contains('hide')) return 0; // solo se calcula con el reporte a la vista
+            if (!forzar && box.offsetParent === null) return 0; // solo se calcula con la caja del cierre a la vista
             const x = calcular();
             $('#cierre-av').innerHTML = htmlAvisos(x.r); $('#cierre-dif').innerHTML = htmlDif(x.r, x.caja);
             return contar(x.r);
