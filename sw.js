@@ -1,6 +1,7 @@
 // Permite abrir la app sin señal. Al cambiar cualquier archivo, sube el número de VERSION.
-const VERSION = 'liq-v22';
-const ARCHIVOS = ['./', 'index.html', 'motor.js', 'motor-interes.js', 'creditos.js', 'creditos-interes.js', 'lista.js', 'config.js', 'nube.js'];
+// Un archivo nuevo se agrega a ARCHIVOS SOLO cuando ya está subido al repo (si no, el service worker falla al instalar).
+const VERSION = 'liq-v23';
+const ARCHIVOS = ['./', 'index.html', 'motor.js', 'motor-interes.js', 'creditos.js', 'creditos-interes.js', 'lista.js', 'ficha.js', 'ficha-lista.js', 'deshacer.js', 'cierre.js', 'credito-form.js', 'navegacion.js', 'faltan.js', 'config.js', 'nube.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION)
     .then(c => c.addAll(ARCHIVOS.map(a => new Request(a, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
