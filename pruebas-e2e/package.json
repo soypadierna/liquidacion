@@ -1,0 +1,11 @@
+{
+  "name": "liquidacion-e2e",
+  "private": true,
+  "scripts": {
+    "test": "playwright test --grep-invert @rendimiento",
+    "test:pc": "playwright test --project=chromium --grep-invert @rendimiento",
+    "test:iphone": "playwright test --project=webkit-iphone --grep-invert @rendimiento",
+    "rendimiento": "playwright test --grep @rendimiento"
+  },
+  "devDependencies": { "@playwright/test": "^1.49.0" }
+}

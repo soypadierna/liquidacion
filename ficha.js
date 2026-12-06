@@ -43,16 +43,17 @@
     function refHoy(S, c, f, deps) {
         return ((S.days[f] || {}).ref || []).find(o => o.cr ? o.cr.cli === c.id : deps.norm(o.n) === deps.norm(deps.nombre(c))) || null;
     }
-    function abiertoDe(lista, f, deps) {
+    function abiertoDe(lista, f, deps, conHoy) {
         const l = lista.filter(c => c.desde <= f || c.inicio <= f);
         for (let i = l.length - 1; i >= 0; i--) {
-            const x = l[i], m = { ...x.motor, pagos: x.motor.pagos.filter(p => p.fecha !== f) };
+            const x = l[i], m = conHoy ? x.motor : { ...x.motor, pagos: x.motor.pagos.filter(p => p.fecha !== f) };
             if (!deps.situacion({ ...x, motor: m }, f).cerrado) return x;
         }
         return null;
     }
-    function base(x, f, hoy, deps) {
-        const mb = { ...x.motor, pagos: x.motor.pagos.filter(p => p.fecha !== f) };
+    function base(x, f, hoy, deps, op) {
+        op = op || {};
+        const mb = { ...x.motor, pagos: op.conHoy ? x.motor.pagos.slice() : x.motor.pagos.filter(p => p.fecha !== f) };
         const s = deps.situacion({ ...x, motor: mb }, f);
         if (s.cerrado) return null;
         const MT = deps.motor(mb), e = s.e, limite = f > hoy ? sumar(hoy, 1) : f;
@@ -62,7 +63,7 @@
             const hoyQ = delDia.find(q => !q.cerrada), prox = cuotas.find(q => q.fecha > f && !q.cerrada);
             const atrMonto = atr.reduce((t, q) => t + q.interes - q.pagado, 0) / 100, hoyInt = hoyQ ? (hoyQ.interes - hoyQ.pagado) / 100 : 0;
             return {
-                mb, tipo: mb.tipo, capital: e.capital, deuda: e.deuda, cancelar: MT.cancelarMonto(mb, f), cuotaInteres: e.cuotaMinima,
+                mb, tipo: mb.tipo, capital: e.capital, deuda: e.deuda, cancelar: op.liviano ? 0 : MT.cancelarMonto(mb, f), cuotaInteres: e.cuotaMinima,
                 pactado: mb.tipo === 'intcap' ? e.pactado : 0, hoyInt, hoyCubierta: !hoyQ && delDia.length > 0,
                 atrasadas: atr.length, desde: atr.length ? atr[0].fecha : null, atrMonto: r2(atrMonto), deber: r2(e.deuda + atrMonto + hoyInt),
                 proxima: prox ? { fecha: prox.fecha, monto: (prox.interes - prox.pagado) / 100 } : null
@@ -130,6 +131,19 @@
             out.base = base(x, f, hoy, deps);
         } catch (e) { out.error = e.message }
         return out;
+    }
+
+        // Lo que falta por cobrar hoy de un cliente: cuota de hoy + atrasadas, DESPUÉS de los pagos de hoy. Sin la deuda por faltante.
+    // Un refinanciado hoy, un cliente sin crédito abierto o uno que ya canceló no tienen nada por cobrar. Nunca lanza.
+    function porCobrar(S, c, f, hoy, deps) {
+        try {
+            if (refHoy(S, c, f, deps)) return { v: 0, motivo: 'ref' };
+            const x = abiertoDe(deps.delCliente(c.id), f, deps, true);
+            if (!x) return { v: 0, motivo: 'sin' };
+            const b = base(x, f, hoy, deps, { conHoy: true, liviano: true });
+            if (!b) return { v: 0, motivo: 'cerrado' };
+            return { v: r2(b.atrMonto + (b.tipo === 'fija' ? b.hoyMonto : b.hoyInt)), motivo: 'ok', tipo: b.tipo };
+        } catch (e) { return { v: 0, motivo: 'error', error: e.message } }
     }
 
     // ---------- texto ----------
@@ -201,7 +215,7 @@
             `<div style="display:flex;gap:8px;margin-top:8px"><button data-f="refsi" style="flex:1;min-height:48px">Sí, otro abono</button><button class="g" data-f="refno" style="flex:1;min-height:48px">No, es el Recibí</button></div></div>`;
     }
 
-    if (enNode) { module.exports = { resultadoPrevio, existenteHoy, estadoInicial, refHoy, abiertoDe, base, previsualizar, planPago, firmaDe, accion, registrarPago, datos, html, htmlControles, htmlRef }; return }
+    if (enNode) { module.exports = { resultadoPrevio, existenteHoy, estadoInicial, refHoy, abiertoDe, base, previsualizar, planPago, firmaDe, accion, registrarPago, datos, porCobrar, html, htmlControles, htmlRef }; return }
     if (!root.Creditos || !root.document) return console.warn('ficha.js: falta cargar creditos.js antes');
 
     // ---------- pantalla ----------
@@ -312,5 +326,5 @@
         try { r = manejar() } catch (e) { console.warn('ficha.js:', e); if (guardado) return }
         if (!r) return commitPrev();
     };
-    root.Ficha = { datos, planPago, accion, firmaDe, registrarPago, previsualizar, estadoInicial, html, htmlControles, htmlRef, deps, hoyReal };
+    root.Ficha = { datos, porCobrar, planPago, accion, firmaDe, registrarPago, previsualizar, estadoInicial, html, htmlControles, htmlRef, deps, hoyReal };
 })(this);
