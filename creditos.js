@@ -92,7 +92,7 @@
         if (k === 'ref') {
             if (!destino) {
                 let op = grupo.filter(c => !p.card || c.card === p.card);
-                if (op.length > 1) { const a = op.filter(c => ocupada(c, date, con)); if (a.length) op = a }
+                if (!p.card && op.length > 1) { const sin = op.filter(c => !c.card); if (sin.length === 1) op = sin } // sin número escrito = la tarjeta sin número
                 if (!op.length) return alert('Ese cliente no existe. Revisa el nombre o créalo como Nuevo.');
                 if (op.length > 1) return alert('Tiene varios créditos. Indica cuál: ' + op.map(cname).join(', '));
                 destino = op[0]
