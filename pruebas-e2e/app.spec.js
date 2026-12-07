@@ -372,3 +372,43 @@ test.describe('datos', () => {
     await app.verificar();
   });
 });
+
+test.describe('avisos', () => {
+  test('sin conexión: sale el aviso y se va al volver la red', async ({ app, context }) => {
+    const { page } = app; await app.abrir();
+    await expect(page.locator('#avisos')).toBeHidden();
+    await context.setOffline(true);
+    await expect(page.locator('#avisos')).toContainText('Sin conexión');
+    await context.setOffline(false);
+    await expect(page.locator('#avisos')).toBeHidden();
+    await app.verificar();
+  });
+  test('almacenamiento lleno: avisa en rojo, no rompe la pantalla y se recupera', async ({ app }) => {
+    test.setTimeout(90000);
+    const { page } = app; await app.abrir();
+    await page.evaluate(() => { let i = 0; for (const n of [100000, 1000, 10, 1]) { for (;;) { try { localStorage.setItem('r' + (i++), 'x'.repeat(n)) } catch (e) { break } } } });
+    await app.pagar('rosa 60');                                          // el pago hace crecer "liq" y ya no cabe
+    await expect(page.locator('#avisos')).toContainText('No se pudo guardar');
+    expect(await page.evaluate(() => window.__liqSaveErr)).toBeTruthy();
+    await una(app, 1);                                                   // en pantalla el pago sí quedó, y la pantalla sigue viva
+    await page.evaluate(() => Object.keys(localStorage).filter(k => /^r\d+$/.test(k)).forEach(k => localStorage.removeItem(k)));
+    await app.pagar('ana 60');                                           // ahora sí cabe: se guarda todo y el aviso se va
+    await expect(page.locator('#avisos')).toBeHidden();
+    expect(await page.evaluate(() => window.__liqSaveErr)).toBeFalsy();
+    expect(await page.evaluate(f => JSON.parse(localStorage.liq).days[f].e.length, HOY)).toBe(2);
+    await app.verificar();
+  });
+  test('almacenamiento: aviso amarillo y rojo según el uso, y el detalle en Día', async ({ app }) => {
+    const { page } = app; await app.abrir();
+    const lleno = n => page.evaluate(n => { try { localStorage.setItem('relleno', 'x'.repeat(n)); return true } catch (e) { return false } }, n);
+    const forzar = () => page.evaluate(() => window.dispatchEvent(new Event('liq-guardado')));
+    expect(await lleno(1600000)).toBe(true); await forzar();
+    await expect(page.locator('#avisos .av-av')).toContainText('Almacenamiento al');
+    if (await lleno(2250000)) { await forzar(); await expect(page.locator('#avisos .av-mal')).toContainText('casi lleno') }
+    await page.evaluate(() => localStorage.removeItem('relleno')); await forzar();
+    await expect(page.locator('#avisos')).toBeHidden();
+    await app.vista('dia');
+    await expect(page.locator('#av-uso')).toContainText('Almacenamiento:');
+    await app.verificar();
+  });
+});
