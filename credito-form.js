@@ -44,6 +44,8 @@
             const e = grupo.filter(c => c.card === p.card);
             return e.length === 1 ? { tipo: 'existente', c: e[0], grupo } : { tipo: 'ambiguo', grupo, motivo: 'Esa tarjeta no existe para ese cliente: escribe el nombre sin # o elige uno de la lista.' };
         }
+        const sin = grupo.filter(c => !c.card); // el nombre sin número es la tarjeta sin número (si hay una sola)
+        if (sin.length === 1) return { tipo: 'existente', c: sin[0], grupo };
         if (grupo.length === 1) return { tipo: 'existente', c: grupo[0], grupo };
         return { tipo: 'ambiguo', grupo, motivo: 'Ese nombre tiene varias tarjetas: elige una de la lista (' + grupo.map(c => c.name + (c.card ? ' (#' + c.card + ')' : '')).join(', ') + ').' };
     }
