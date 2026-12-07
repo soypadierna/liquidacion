@@ -1,6 +1,9 @@
 const fs = require('fs');
 const { test, expect, HOY, medidas } = require('./ayudas');
 
+// 9c: estos tests prueban las tres vistas (Hoy / Clientes / Día), que existen por debajo de 1200 px. La rejilla se prueba en rejilla.spec.js.
+test.beforeEach(async ({ page, isMobile }) => { if (!isMobile) await page.setViewportSize({ width: 1100, height: 800 }) });
+
 const VISTA = {
   hoy: { ve: ['#in', '#lfilas', '#uc-abrir'], no: ['#base', '#out', '#crq', '#pf'] },
   clientes: { ve: ['#crq', '#bulk', '#pf', '#uc-abrir'], no: ['#in', '#base', '#out', '#lfilas'] },

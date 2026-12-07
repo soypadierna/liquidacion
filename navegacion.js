@@ -15,11 +15,13 @@
     const ATAJOS = { KeyL: 'hoy', KeyG: 'dia', KeyX: 'dia' };
 
     // ---------- lógica pura (se prueba en Node) ----------
-    function plan(v) {
+    // rejilla = PC ancho con tres paneles (fase 9c): ahí no existe «Día»; Hoy muestra todas las secciones a la vez.
+    function plan(v, rejilla) {
+        if (rejilla && v === 'dia') v = 'hoy';
         const V = VISTAS[v]; if (!V) return null;
         const cont = {}, sec = {};
         CONT.forEach(k => { const i = V.cont.indexOf(k); cont[k] = { visible: i >= 0, orden: i >= 0 ? i : 99 } });
-        SECCIONES.forEach(k => { sec[k] = V.sec.indexOf(k) >= 0 });
+        SECCIONES.forEach(k => { sec[k] = (rejilla && v === 'hoy') || V.sec.indexOf(k) >= 0 });
         return { legado: V.legado, cont, sec };
     }
     const atajo = code => ATAJOS[code] || null;
@@ -43,7 +45,7 @@
     const css = doc.createElement('style');
     css.textContent =
         '.nv-h{display:none!important}' +
-        '#nv-bar{display:flex;gap:6px;align-items:center}' +
+        '#nv-bar{display:flex;gap:6px;align-items:center}#nv-bar [hidden]{display:none!important}' +
         '#nv-bar button{min-height:44px;padding:0 14px;font-size:15px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--fg)}' +
         '#nv-bar button.on{background:var(--ac);border-color:var(--ac);color:#fff}' +
         '@media (max-width:999px){' +
@@ -57,8 +59,30 @@
     bar.id = 'nv-bar'; bar.setAttribute('role', 'tablist');
     bar.innerHTML = '<button type="button" role="tab" data-v="hoy">Hoy</button><button type="button" role="tab" data-v="clientes" data-nv="cli">Clientes</button><button type="button" role="tab" data-v="dia">Día</button>';
     const mq = root.matchMedia ? root.matchMedia('(min-width:1000px)') : null;
+    const mg = root.matchMedia ? root.matchMedia('(min-width:1200px)') : null; // tres paneles (fase 9c)
     function colocar() { const h = q('header'); if (mq && mq.matches && h) h.prepend(bar); else doc.body.appendChild(bar) }
     if (mq) { if (mq.addEventListener) mq.addEventListener('change', colocar); else if (mq.addListener) mq.addListener(colocar) }
+
+    // ---- tres paneles (PC ancho): solo se mueven 2 secciones (Crédito y Registro rápido) a una columna central; se devuelven a su sitio al salir ----
+    const c2 = doc.createElement('div'); c2.id = 'nv-c2';
+    const marcas = {};
+    const puedeRejilla = () => !!(mg && mg.matches && id('liq') && seccion('reg') && seccion('cred') && seccion('reg') !== seccion('cred'));
+    function juntar() {
+        if (c2.parentNode) return true;
+        const L = id('liq'), sr = seccion('reg'), sc = seccion('cred');
+        if (!L || !L.parentNode || !sr || !sc) return false;
+        marcas.reg = doc.createComment('nv-reg'); sr.replaceWith(marcas.reg);
+        marcas.cred = doc.createComment('nv-cred'); sc.replaceWith(marcas.cred);
+        L.before(c2); c2.append(sc, sr); // «+ Crédito» arriba, Registro rápido debajo
+        return true;
+    }
+    function separar() {
+        if (!c2.parentNode) return;
+        const sr = seccion('reg'), sc = seccion('cred');
+        if (marcas.cred && sc) marcas.cred.replaceWith(sc);
+        if (marcas.reg && sr) marcas.reg.replaceWith(sr);
+        c2.remove();
+    }
 
     // Formularios abiertos: nube.js pausa la sincronización mientras haya uno sin esconder, así que no pueden quedar ocultos abiertos
     const abiertos = () => [...doc.querySelectorAll('.f:not(.hide), #lform:not(.hide), #cralta:not(.hide)')].filter(e => e.style.display !== 'none');
@@ -72,22 +96,47 @@
     function marcar() {
         bar.querySelectorAll('[data-v]').forEach(b => { const on = b.dataset.v === vista; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false') });
     }
-    function ir(v) {
-        if (!VISTAS[v]) return false;
-        if (v === vista) { root.scrollTo(0, 0); return true }
-        if (!cerrarAbiertos()) return false;
-        vista = v;
-        const p = plan(v), b = q('nav [data-t=' + p.legado + ']');
-        if (b) { try { b.click() } catch (e) { } } // los módulos se repintan como siempre (pintar / panel)
+    // Aplica la vista actual a la pantalla (mostrar/esconder). No pulsa botones de pestaña.
+    function aplicar() {
+        const g = puedeRejilla() && vista !== 'clientes' && juntar();
+        if (!g) separar();
+        if (g && vista === 'dia') vista = 'hoy';
+        const p = plan(vista, g);
         CONT.forEach(k => { const e = id(k); if (!e) return; e.classList.toggle('hide', !p.cont[k].visible); e.style.order = String(p.cont[k].orden) });
         SECCIONES.forEach(k => { const s = seccion(k); if (s) s.classList.toggle('nv-h', !p.sec[k]) });
+        doc.body.classList.toggle('nv-rejilla', g);
+        const d = bar.querySelector('[data-v=dia]'); if (d) d.hidden = g;
+        return p;
+    }
+    // Cambio de ancho de pantalla con la app abierta
+    function cambioModo() {
+        if (!vista) return;
+        const g = puedeRejilla();
+        if (g && vista === 'dia') { vista = 'hoy'; const b = q('nav [data-t=lis]'); if (b) { try { b.click() } catch (e) { } } }
+        else if (!g && vista === 'hoy' && c2.parentNode && abiertosEnDia()) { vista = 'dia'; const b = q('nav [data-t=liq]'); if (b) { try { b.click() } catch (e) { } } } // no esconder un formulario abierto
+        aplicar(); marcar();
+    }
+    function abiertosEnDia() {
+        const dia = ['base', 'ref', 'nue', 'gas', 'notas', 'rep'].map(seccion).filter(Boolean);
+        return abiertos().some(e => dia.indexOf(e.closest('section')) >= 0);
+    }
+    if (mg) { if (mg.addEventListener) mg.addEventListener('change', () => { try { cambioModo() } catch (e) { console.warn('navegacion.js:', e); desactivar() } }); else if (mg.addListener) mg.addListener(() => { try { cambioModo() } catch (e) { desactivar() } }) }
+    function ir(v) {
+        if (!VISTAS[v]) return false;
+        if (v === 'dia' && puedeRejilla()) v = 'hoy'; // en tres paneles no hay Día
+        if (v === vista) { if (!(mg && mg.matches)) root.scrollTo(0, 0); return true }
+        if (!cerrarAbiertos()) return false;
+        vista = v;
+        const p0 = plan(v, puedeRejilla()), b = q('nav [data-t=' + p0.legado + ']');
+        if (b) { try { b.click() } catch (e) { } } // los módulos se repintan como siempre (pintar / panel)
+        aplicar();
         if (v === 'clientes') { try { if (typeof pagos === 'function') pagos(); if (typeof clients === 'function') clients() } catch (e) { } }
         marcar(); root.scrollTo(0, 0);
         return true;
     }
     function desactivar() { // vuelta a la barra de siempre
         try {
-            bar.remove(); css.remove();
+            separar(); doc.body.classList.remove('nv-rejilla'); bar.remove(); css.remove();
             if (nav) nav.style.display = '';
             CONT.forEach(k => { const e = id(k); if (e) e.style.order = '' });
             const b = q('nav [data-t=liq]'); if (b) b.click();

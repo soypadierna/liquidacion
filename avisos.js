@@ -68,6 +68,7 @@
             const h = bannerList({ guardadoErr: root.__liqSaveErr, uso, nube: estadoNube(b ? b.textContent : '', root.navigator.onLine) }).map(htmlBanner).join('');
             if (h !== ultimo) { box.innerHTML = h; ultimo = h }
             box.style.top = (mq && mq.matches ? header.offsetHeight : 0) + 'px'; // en PC la cabecera queda fija arriba
+            doc.documentElement.style.setProperty('--nv-top', (mq && mq.matches ? header.offsetHeight + box.offsetHeight : 0) + 'px'); // fase 9c
         } catch (e) { console.warn('avisos.js:', e) }
     }
     box.addEventListener('click', ev => {
@@ -81,6 +82,7 @@
     root.addEventListener('liq-guardado', () => actualizar(true));
     root.addEventListener('online', () => actualizar());
     root.addEventListener('offline', () => actualizar());
+    root.addEventListener('resize', () => actualizar());
     function iniciar() {
         const b = doc.getElementById('nube'); // nube.js lo crea al cargar, y se carga después de este archivo
         if (b) new MutationObserver(() => actualizar()).observe(b, { childList: true, characterData: true, subtree: true });
