@@ -1,71 +1,55 @@
-# Liquidación — ESTADO (04/12/2026)
+# Liquidación — ESTADO (07/12/2026)
 
-- **Último commit / rama:** no verificable (no tengo acceso al repo). Reportado por el usuario: publicadas y probadas las 7 fases del rediseño, hasta liq-v22 (fase 7). liq-v23 = agregar `navegacion.js` y `faltan.js` a `ARCHIVOS` en `sw.js`: **[no verificado]** si ya se subió. Los pasos 2 intermedios (liq-v14, v17, v19, v21: `ficha.js`, `ficha-lista.js`, `deshacer.js` + `cierre.js`, `credito-form.js` en `ARCHIVOS`): **[no verificado]**; el `sw.js` completo entregado el 04/12 los incluye todos.
-- **Base de comparación:** el código real del 02/12 (liq-v11) más los archivos entregados por fase. Todo lo posterior lo conozco solo por los parches entregados y aplicados a mano por el usuario.
+- **Versión publicada y confirmada por el usuario:** `liq-v32` (fase 9d). Rama y último commit: no verificables desde aquí (sin acceso al repo).
+- **Cómo se trabaja:** el usuario pega el código; Claude no puede ejecutar nada en la máquina del usuario. Lo que Claude prueba (Node, Chrome headless sobre maquetas) se dice siempre aparte de lo que solo el usuario puede probar (app real, iPhone real, sin señal real).
 
 ## Estado general
-App en uso real. El rediseño de experiencia (`DISENO.md`) está implementado en sus 7 fases y confirmado por el usuario: pagos con panel y reparto a la vista, registro desde la lista, deshacer, cierre del día, formulario único de crédito, 3 pestañas y "Faltan datos" por campo. Faltan las reglas por resolver, el rendimiento, la limpieza del código viejo y una red de pruebas en navegador real (ver pendientes).
+App en uso real. El rediseño de experiencia (DISENO.md) está implementado en lo funcional: tres vistas (Hoy / Clientes / Día), registro desde la fila, deshacer, cierre del día con avisos, tema claro/oscuro, avisos de conexión y almacenamiento, resumen y filtros, PC en tres paneles y ficha de cliente. Queda el **cierre del rediseño**: retirar los botones temporales de carga histórica cuando ya no hagan falta, y pulir detalles menores (ver pendientes).
 
-## Terminado
-- Respaldo diario a repo privado: workflow en verde (reportado por el usuario). Restauración en perfil limpio: reportada OK (sin detalles).
-- `motor.js`: 14 pruebas Node. `motor-interes.js`: 23 pruebas Node. Formularios de tipos nuevos: 11 + 18 pruebas Node.
-- Tipos nuevos completos (liq-v6…v11, activación publicada): crear, pagar con reparto, agenda, lista, reporte, Créditos, recalcular, capital pactado, refinanciar.
-- **Fase 1 (liq-v12):** tarjeta #3 en `splitCard` y registro masivo; editar Nuevo/Refinanciado conserva `_id`.
-- **Fase 2 (liq-v13/14):** `ficha.js`, ficha previa de solo lectura en el registro rápido (deuda, atrasadas, próxima, resultado previo, reparto en vivo, avisos).
-- **Fase 3 (liq-v15):** panel de pago sin `confirm`/`prompt` (adelanto solo si cambia el reparto, justificación solo con faltante, "supera la deuda" con segundo toque, pregunta del Recibí del refinanciado). Editar un pago ya no repregunta.
-- **Fase 4 (liq-v16/17):** `ficha-lista.js`, registrar desde la lista del día (fila expandible, "Mínimo"/"Cancelar", `x`/`a`, resultados rápidos).
-- **Fase 5 (liq-v18/19):** `deshacer.js` (deshacer en memoria, Ctrl+Z, "Quitar recálculo / cambio de capital de hoy"), `cierre.js` ("Antes de cerrar", solo avisos). `lista.js` expone `window.Lista`. `registroInteres` busca también en `ref[]` (antes, Recalcular y Capital pactado no encontraban créditos de Refinanciado).
-- **Fase 6 (liq-v20/21):** `credito-form.js`, formulario único de crédito; Alt+1…6 lo abren con tipo y operación preseleccionados.
-- **Fase 7 (liq-v22/23):** `navegacion.js` (Hoy / Clientes / Día), `faltan.js` ("Faltan datos" por campo: teléfono, dirección, ruta).
+## Fases terminadas (todas publicadas y confirmadas por el usuario)
+- **1–8:** arreglos puntuales (tarjeta #3, conservar `_id` al editar), ficha previa, registro con panel sin `confirm`/`prompt`, registrar desde la lista del día, deshacer y cierre, formulario único de crédito, navegación de 3 pestañas, y el cierre del día con avisos. Módulos: `ficha.js`, `ficha-lista.js`, `deshacer.js`, `cierre.js`, `credito-form.js`, `navegacion.js`, `faltan.js`.
+- **9a (liq-v25):** `tema.css` (paleta del prototipo, modo oscuro, campos de 16 px y botones de 44 px, barra inferior en iPhone).
+- **9b-1:** índice de rendimiento para `delCliente`. **Descartado** (decisión 50): medido, `delCliente` es ~9–14 % del render.
+- **9b-2a:** `resumen.js` (Cobrado / Por cobrar hoy, filtros Debe hoy · Ya pagaron · Todos).
+- **9b-2b (liq-v30):** `avisos.js` (sin conexión, sincronización en pausa o con error, almacenamiento al 60 % y 88 %, error al guardar con `save()`).
+- **9c (liq-v31):** PC en tres paneles desde 1200 px (lista y cobro a la izquierda, «+ Crédito» y registro rápido al centro, el día a la derecha). Entre 1000 y 1199 px sigue la navegación de 3 botones. `navegacion.js` mueve solo 2 secciones al centro y las devuelve al salir.
+- **9d (liq-v32):** `ficha-cliente.js`: tarjeta de solo lectura en la pestaña Clientes (llamar, WhatsApp con 506 para números de 8 dígitos, ruta con el enlace de Maps, dirección, últimos 5 pagos).
 
-## Verificado solo con pruebas del agente (Node)
-- Las 40 pruebas de 3c-1…3b (DOM simulado; scripts no conservados). Cubren lógica y flujos con datos inventados.
-- Pruebas entregadas con las fases: `prueba-fase1.js` (**OK reportado por el usuario**), `prueba-ficha.js`, `prueba-fase3.js`, `prueba-fase4.js`, `prueba-fase5.js`, `prueba-fase6.js`, `prueba-fase6-vm.js`, `prueba-fase7.js`. Resultado de ejecución de las demás: **[no reportado]**. Cubren lógica pura; no cubren pantallas, iPhone ni sin señal.
+## Pruebas
+- **Playwright (`pruebas-e2e/`, `npm test`):** última corrida completa reportada tras 9c: 71 pasaron, 6 omitidos, 0 fallas (con `app.spec.js` fijado a 1100 px de ancho por el `beforeEach` de 9c, y `rejilla.spec.js` para la grilla). Tras 9d el usuario confirmó la fase.
+- **Node:** `motor`, `motor-interes`, `prueba-fase1/3/4/5/6/7/9b2a/9b2b/9c/9d.js`, `prueba-faltante.js`.
+- **Límites:** WebKit con emulación de iPhone no es un iPhone real; el e2e de 9d (`ficha-cliente.spec.js`) usa datos sembrados y bloquea toda red que no sea localhost.
+- **Pendiente de endurecer:** `rejilla.spec.js` no bloquea la red externa (con datos vacíos no hay riesgo, pero conviene agregar el mismo `page.route`).
 
-## Implementado, no verificado
-- Rendimiento medido en iPhone con el volumen real: no (ver pendientes).
-- Que cada paso 2 de publicación (archivo en `ARCHIVOS`) esté subido: **[no verificado]**.
-- Cambio 1 (base en 0 en días nuevos, `day()` en `index.html`): si está publicado **[no verificado]**.
-- Desactivar registro público en Supabase (pendiente del usuario).
+## Rendimiento y almacenamiento (medido)
+- ~150 clientes / 64 días: sin problema. WebKit sin problema hasta 300 clientes / 1 año con datos inventados.
+- `localStorage`: total ≈ 178 mil caracteres frente a un tope conservador de 2,5 M; crecimiento de ~13 mil por día en una muestra (puede incluir cargas masivas). Avisos en 1,5 M (amarillo) y 2,2 M (rojo).
+- «Liberar espacio» (archivar historial) es una fase futura.
 
 ## Errores conocidos
-1. "Borrar datos" (alta existente) no borra los pagos cargados.
+1. «Borrar datos» (alta existente) no borra los pagos ya cargados.
 2. `Entregado` no se recalcula si se corrige un pago anterior.
-3. Una tarjeta adicional (crédito nuevo de un cliente existente) no hereda la zona del cliente.
-4. Regla del faltante de interés (decisión 6 contra decisión 5) sin resolver: hoy el faltante queda como deuda.
-5. Los diálogos viejos de `creditos-interes.js` (pagos) quedan sin uso como respaldo; falta la limpieza.
-6. Corregidos y confirmados por el usuario: tarjeta #3 (fase 1), pérdida de `_id` al editar (fase 1), repregunta de adelanto/justificación al editar un pago (fase 3), Recalcular/Capital pactado en créditos de Refinanciado (fase 5). Mitigado: doble conteo del Recibí (pregunta en el panel, fase 3).
+3. Errores de consola en producción por peticiones a Supabase sin conexión: ruido normal de la sincronización (se manejan), no se silencian sin tocar `nube.js`.
+(Corregidos según el plan: tarjeta #3, `_id` al editar, repregunta de adelanto/justificación al editar un pago, doble conteo del «Recibí».)
 
 ## Pendientes por prioridad
-**P0**
-1. Subir el `sw.js` completo (liq-v23 o v24 según lo último publicado) y comprobar que `ARCHIVOS` tiene los 16 archivos.
-2. Desactivar el registro público en Supabase (tarea del usuario, minutos).
-3. Prueba de restauración con los datos actuales (respaldo del día → perfil limpio) y confirmar que el workflow de respaldo sigue en verde.
+**P0 (del usuario)**
+1. Terminar la carga histórica de clientes existentes: **todavía faltan clientes**. Hasta que «Faltan datos» llegue a 0 se conservan «Completar», «Activar existente» e «Interés…» (decisión 57).
+2. Desactivar el registro público en Supabase.
 **P1**
-4. Red de pruebas en navegador real (Playwright, gratis, motores Chromium y WebKit), con datos inventados: pago normal, faltante, adelanto, refinanciado hoy, deshacer, cambio de vista, modo sin conexión.
-5. Medir rendimiento (iPhone, cliente de 100+ días) y optimizar: `pendientes()` cada 3 s, `save()` por tecla, doble cálculo del reparto, serialización del deshacer, `Lista.filas()` del cierre.
-6. Regla del faltante (decisión 6 contra 5): necesito la regla del usuario.
-7. Resultados de la lista en el historial Pagos.
-8. Limpieza: quitar los diálogos viejos de pagos en `creditos-interes.js` y el código sin uso.
-9. Corregir "Borrar datos" que no borra pagos, y `Entregado` que no se recalcula.
+3. Probar en PC `Alt+1`, `Alt+2` y `Ctrl+Z` tras un pago (pueden seguir apuntando a los formularios viejos escondidos).
+4. Medir `localStorage` de nuevo tras una semana de uso normal.
+5. Columna izquierda de PC más ancha (400 px desde 1400 px): solo CSS, a decidir tras cobrar unos días.
 **P2**
-10. Migración dentro del formulario único: "Interés…", "Completar", "Activar existente" (si la carga histórica ya terminó, retirarlos); editar con el formulario único.
-11. Diseño no hecho: tres paneles en PC, resumen "Cobrado / Por cobrar", filtros "Debe hoy / Ya pagaron / Todos", ficha de cliente, banners de sin conexión / error al guardar.
-12. Zona heredada en tarjeta adicional.
-13. Elegir qué cuota cubre un pago (`pago.orden`); cambiar fecha de cuota a mano (`fechas`).
-14. Diálogo de Exportar parcial (definir antes qué pasa al importar).
-15. Etiqueta "paz y salvo".
-16. Multas (preguntar reglas).
-17. Confirmar con el usuario: el máximo de 3 créditos cuenta solo los abiertos; qué hacer con el sobrante de un pago (hoy el motor lo descarta y el pago completo entra a caja).
-
-## Cambios recientes
-Fases 1–7 (liq-v12…v23), `sw.js` completo y documentación actualizada el 04/12/2026.
+6. GitHub Actions que corra `npm test` en cada push.
+7. «Liberar espacio» cuando el almacenamiento llegue al amarillo.
+8. Optimización preventiva de `Interes.estado` (con perfil y pruebas de salida idéntica) solo si hace falta.
+9. Prueba de restauración periódica; aviso de `VERSION` vieja del service worker.
+10. Selector de crédito en el panel de cobro cuando el cliente tiene varios (hoy: `#1/#2` y una protección que avisa); estado «Cargando»; editar teléfono/dirección desde la ficha (hoy solo lectura).
+11. Multas (preguntar reglas), elegir qué cuota cubre un pago, etiqueta «paz y salvo», Exportar parcial.
 
 ## En desarrollo ahora
-Nada abierto.
+Nada abierto. Siguiente: cierre del rediseño (retirar botones temporales cuando la carga histórica termine) y, si el usuario lo decide, la fase 9e (ensanchar la columna izquierda).
 
 ## Próximo paso recomendado
-P0 (1–3), luego la red de pruebas en navegador real (P1 #4) antes de seguir cambiando pantallas. Archivos necesarios para la red de pruebas: `index.html` y todos los `.js` actuales.
-
-## Pruebas reales ejecutadas
-Automáticas (Node, reportadas): 14 + 23 + 11 + 18 de los módulos y formularios; `prueba-fase1.js` OK. Manuales del usuario: workflow de respaldo, restauración, y "publicada y probada" de cada fase 1–7 (sin detalle de iPhone ni sin señal). Navegador automatizado: ninguna.
+Que el usuario pruebe los atajos de PC y siga la carga de clientes. Archivos necesarios para el cierre: `index.html`, `creditos.js`, `credito-form.js`, `navegacion.js`, `sw.js`.

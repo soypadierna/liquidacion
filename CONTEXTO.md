@@ -165,5 +165,14 @@ Las pruebas de las fases 2–7 se entregaron con datos inventados; solo `prueba-
 - No existen: ficha de cliente, resumen "Cobrado / Por cobrar", filtros "Debe hoy / Ya pagaron / Todos", diseño de tres paneles en PC, banners de sin conexión / error al guardar.
 - Ninguna prueba automática cubre pantallas reales; las pruebas del agente usaron DOM simulado y datos inventados.
 
+### Fase 9 (tema, navegación, avisos, rejilla, ficha)
+- **Archivos nuevos:** `tema.css` (variables --bg --card --fg --mut --bd --ac --ok --mal --av, modo oscuro, campos 16 px, botones 44 px), `resumen.js` (`#rs-res`: Cobrado / Por cobrar hoy y filtros), `avisos.js` (`#avisos`; `#av-uso` en `#cierre`), `ficha-cliente.js` (tarjeta en `#crl`).
+- **Orden de carga (parcial):** … `credito-form.js`, `navegacion.js`, `faltan.js`, `ficha-cliente.js`, `resumen.js`, `avisos.js`, `config.js`, `nube.js`. En `sw.js` va todo en `ARCHIVOS`; `VERSION` actual `liq-v32`.
+- **Navegación:** vistas Hoy / Clientes / Día con `#nv-bar`; barra inferior en <1000 px, en cabecera en ≥1000 px. ≥1200 px: `body.nv-rejilla` (grilla de tres paneles); `--nv-top` lo publica `avisos.js`.
+- **Reglas de reporte:** «Cobrado hoy» no incluye lo faltante; «Por cobrar hoy» excluye la deuda por faltante. El sobrante lo descarta el motor, pero el pago entra completo a la caja.
+- **Almacenamiento:** `save()` avisa `liq-no-guardado` / `liq-guardado`. Avisos en 1,5 M y 2,2 M de caracteres (tope conservador 2,5 M). Medido: ≈178 mil en total, ~13 mil por día en una muestra.
+- **Rendimiento medido:** ~150 clientes / 64 días sin problema; WebKit sin problema hasta 300 clientes / 1 año. Lo más pesado: `Interes.estado`.
+- **Pruebas:** `npm test` (Playwright, `pruebas-e2e/`), `npm run rendimiento` (@rendimiento); WebKit iPhone es emulación, no iPhone real; reloj falso, datos inventados e invariantes. `app.spec.js` corre a 1100 px; `rejilla.spec.js` prueba la grilla; `ficha-cliente.spec.js` siembra datos y bloquea la red externa.
+
 ## Anexo: rediseño por fases
 `DISENO.md` (02/12/2026) quedó implementado en sus 7 fases (ver `ESTADO.md`). Lo que el diseño pedía y no se hizo está en la sección 17 y en los pendientes de `ESTADO.md`. Sus preguntas abiertas: §7.2 (sobrante) → el motor lo descarta, entra a caja; §7.3 (máximo 3 créditos) → cuentan los abiertos; §7.4 (doble conteo) → `e[]` normal al crédito anterior; §7.5 (varios créditos) → nombre + `#tarjeta`; §7.1 (faltante) sigue abierta.
