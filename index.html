@@ -271,7 +271,7 @@
         const esc = x => String(x).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
         const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
         let S = JSON.parse(localStorage.liq || '{"clients":[],"days":{}}'), date = new Date().toLocaleDateString('en-CA'), cand = [], idx = 0;
-        const save = () => localStorage.liq = JSON.stringify(S);
+        const save = () => { try { localStorage.liq = JSON.stringify(S); if (window.__liqSaveErr) { window.__liqSaveErr = ''; window.dispatchEvent(new Event('liq-guardado')) } } catch (e) { window.__liqSaveErr = (e && e.name) || 'error'; window.dispatchEvent(new Event('liq-no-guardado')) } };
         const cname = c => c.name + (c.card ? ` (#${c.card})` : '');
 
         const splitCard = t => { t = String(t).trim().replace(/\s+/g, ' '); const m = t.match(/\s*(?:\(#([123])\)|#([123]))$/); return m ? { name: t.slice(0, m.index).trim(), card: m[1] || m[2] } : { name: t, card: '' } };
@@ -523,6 +523,7 @@
 <script src="navegacion.js"></script>
 <script src="faltan.js"></script>
 <script src="resumen.js"></script>
+<script src="avisos.js"></script>
 <link rel="stylesheet" href="tema.css">
 </body>
 
